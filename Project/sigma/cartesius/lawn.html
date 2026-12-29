@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartesius.BOT · 智能割草机器人</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#26332a; --sub:#6d7a6f;
+  --pine:#2c4a32; --leaf:#67a844; --leaf-d:#55913a;
+  --mono:'JetBrains Mono',Consolas,monospace;
+  --serif:'Noto Serif SC',serif;
+  --sans:'Noto Sans SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:#173d1d;color:#fff;line-height:1.8;overflow-x:hidden}
+::selection{background:var(--leaf);color:#fff}
+a{color:inherit;text-decoration:none}
+
+/* ===== 滚动包装：680vh 滚动长度 + 吸顶舞台 ===== */
+.scroll-wrap{height:680vh;position:relative}
+.stage{
+  position:sticky;top:0;height:100vh;overflow:hidden;
+  /* 卡通草地：割草条纹 + 草丛图案 + 扁平渐变 */
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.055) 0 110px, rgba(18,60,18,.05) 110px 220px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='none' stroke='%232a6b2c' stroke-opacity='.4' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M28 40q4 -12 0 -19M36 41q9 -9 10 -17M20 41q-9 -9 -10 -17'/%3E%3Cpath d='M120 132q4 -12 0 -19M128 133q9 -9 10 -17M112 133q-9 -9 -10 -17'/%3E%3Cpath d='M76 90q3 -9 0 -14M82 91q7 -7 8 -13M70 91q-7 -7 -8 -13'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg,#4f9c3f 0%,#428838 46%,#2e6a2b 100%);
+  background-size:auto,180px 180px,auto;
+}
+.stage::before{ /* 左上阳光 */
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(60% 50% at 24% 12%, rgba(255,255,224,.18), transparent 70%);
+}
+.stage::after{ /* 轻暗角 */
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(130% 100% at 50% 42%, transparent 60%, rgba(9,26,11,.32) 100%);
+}
+#cutCanvas{position:absolute;inset:0;z-index:2;pointer-events:none}
+
+/* ===== 顶部导航 ===== */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:60;height:56px;
+  display:flex;align-items:center;gap:14px;
+  padding:0 clamp(16px,3.5vw,40px);
+  background:rgba(14,30,16,.72);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.nav .logo{font-family:var(--mono);font-weight:700;font-size:14px;letter-spacing:.2em;color:#fff}
+.nav .logo b{color:#a8d98a}
+.nav .links{margin-left:auto;display:flex;gap:6px}
+.nav .links a{
+  color:#d5e4cf;font-size:12.5px;padding:6px 13px;border-radius:999px;transition:.2s;
+  border:1px solid transparent;
+}
+.nav .links a:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav .links a.hot{border-color:rgba(168,217,138,.5);color:#c9f29d}
+
+/* 割草进度 HUD */
+.hud{
+  position:fixed;top:70px;right:clamp(14px,3vw,34px);z-index:55;
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+  color:rgba(255,255,255,.85);text-align:right;
+  background:rgba(10,24,12,.45);border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;padding:7px 15px;backdrop-filter:blur(8px);
+}
+.hud b{color:#c9f29d;font-weight:700}
+
+/* ===== 开场标题 ===== */
+.intro{
+  position:absolute;inset:0;z-index:15;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:0 20px;
+  text-shadow:0 3px 22px rgba(6,20,8,.6);
+}
+.intro .kicker{
+  font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:#c9f29d;
+  border:1px solid rgba(201,242,157,.45);border-radius:999px;padding:7px 18px;
+  background:rgba(10,24,12,.4);margin-bottom:22px;
+}
+.intro h1{
+  font-family:var(--serif);font-weight:900;
+  font-size:clamp(44px,7.5vw,96px);line-height:1.05;
+}
+.intro h1 b{color:#a8d98a}
+.intro .zh{font-size:clamp(16px,2.2vw,24px);font-weight:700;letter-spacing:.24em;margin-top:12px;color:#e8f3e0}
+.intro .hint{
+  margin-top:34px;font-family:var(--mono);font-size:12.5px;letter-spacing:.18em;color:#d5e8c8;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.intro .hint i{
+  width:26px;height:26px;border-radius:50%;border:2px solid #c9f29d;
+  display:flex;align-items:center;justify-content:center;font-style:normal;
+  animation:hop 1.6s ease-in-out infinite;
+}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+
+/* ===== 割草机 ===== */
+.bot{position:absolute;left:0;top:0;z-index:10;pointer-events:none;will-change:transform}
+.bot-shadow{
+  position:absolute;left:50%;top:54%;width:96px;height:64px;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(50% 50% at 50% 50%, rgba(4,14,6,.42), transparent 72%);
+  filter:blur(6px);
+}
+.bot svg{
+  display:block;width:118px;height:118px;
+  animation:shake .5s ease-in-out infinite alternate;   /* 割草震动感 */
+}
+@keyframes shake{from{transform:translateY(0) rotate(0deg)}to{transform:translateY(1.2px) rotate(.4deg)}}
+.bot .bob{position:absolute;left:-59px;top:-59px;width:118px;height:118px;animation:bob 2.8s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+
+/* ===== 内容页栏目（滚动 100% 后的下一屏） ===== */
+.gcard{
+  position:relative;overflow:hidden;
+  background:#fffdf2;
+  border:2.5px solid #2c4a32;
+  border-radius:16px;
+  box-shadow:0 7px 0 rgba(20,48,24,.16), 0 18px 30px rgba(10,30,14,.12);
+  color:var(--ink);
+  opacity:0;transform:translateY(26px);
+  transition:opacity .5s ease, transform .6s cubic-bezier(.2,.75,.25,1);
+}
+.gcard.on{opacity:1;transform:none}
+/* 栏目彩色顶条 + 右下幽灵编号 */
+.gcard::before{content:'';position:absolute;left:-1px;top:-1px;right:-1px;height:6px;background:var(--ac,#67a844)}
+.gcard::after{content:attr(data-no);position:absolute;right:12px;bottom:-16px;
+  font-family:var(--mono);font-weight:700;font-size:76px;line-height:1;letter-spacing:-.04em;
+  color:rgba(44,74,50,.07);pointer-events:none}
+.gcard .inner{position:relative;padding:22px 24px 20px}
+.sec-hd{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.sec-no{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.08em;color:#fff;
+  background:var(--ac,#67a844);border-radius:8px;padding:3px 10px;flex:none}
+.sec-kicker{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--ac,#67a844);margin-bottom:3px}
+.gcard h3{font-family:var(--serif);font-weight:900;font-size:21px;line-height:1.25}
+.gcard p{font-size:13.5px;color:#4c5a4a;line-height:1.85;margin-top:9px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.chips span{font-size:12px;font-weight:600;color:var(--pine);background:rgba(103,168,68,.13);
+  border:1.5px solid rgba(44,74,50,.22);border-radius:999px;padding:5px 13px}
+.gcard .btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.gcard .btns a{
+  font-size:12px;font-weight:700;padding:7px 14px;border-radius:999px;
+  background:#fff;color:var(--ink);border:2px solid #2c4a32;transition:.2s;
+}
+.gcard .btns a:hover{background:#eaf6da;transform:translateY(-2px)}
+.gcard .btns a.pri{background:#8fd05e;color:#1c3a20;border-color:#2c4a32}
+.gcard .btns a.pri:hover{background:#a8e07a}
+
+/* 栏目配色（顶条 / 编号 / 小标共用） */
+.a-green{--ac:#2f9e44}.a-orange{--ac:#e8862e}.a-blue{--ac:#3a86d6}.a-pink{--ac:#e0517f}.a-yellow{--ac:#c08a10}
+
+/* ===== 产品线栏目（ViMOW / DiMOW） ===== */
+.prod .lead{font-size:14.5px;color:var(--ink);line-height:1.9;margin-top:10px}
+.prod-grid{display:grid;grid-template-columns:1.02fr 1fr;gap:20px;margin-top:16px;align-items:start}
+.ph{border:2px solid rgba(44,74,50,.28);border-radius:14px;overflow:hidden;background:#dfeed2}
+.ph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.ph svg{display:block;width:100%;height:auto}
+.ph figcaption{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#5a6b56;
+  padding:7px 10px;background:#f6f8ee;border-top:2px solid rgba(44,74,50,.18)}
+.prod h4{
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--ac,#67a844);
+  margin:18px 0 8px;display:flex;align-items:center;gap:10px;
+}
+.prod h4::after{content:'';flex:1;height:1.5px;background:rgba(44,74,50,.16)}
+.steps{display:flex;flex-wrap:wrap;gap:7px;counter-reset:st}
+.steps li{
+  list-style:none;font-size:12px;font-weight:600;color:var(--pine);
+  background:rgba(103,168,68,.12);border:1.5px solid rgba(44,74,50,.2);
+  border-radius:999px;padding:5px 12px 5px 26px;position:relative;counter-increment:st;
+}
+.steps li::before{
+  content:counter(st);position:absolute;left:7px;top:50%;transform:translateY(-50%);
+  width:14px;height:14px;border-radius:50%;background:var(--ac,#67a844);color:#fff;
+  font-family:var(--mono);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;
+}
+.spec-wrap{overflow-x:auto;margin-top:4px}
+.spec{width:100%;border-collapse:collapse;font-size:12px;min-width:430px}
+.spec th,.spec td{border-bottom:1px dashed rgba(44,74,50,.22);padding:6px 10px;text-align:left;line-height:1.5}
+.spec thead th{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:#fff;
+  background:var(--ac,#67a844);border-bottom:none;
+}
+.spec thead th:first-child{border-radius:8px 0 0 0}
+.spec thead th:last-child{border-radius:0 8px 0 0}
+.spec td:first-child{color:#5a6b56;white-space:nowrap}
+.spec td b{color:var(--pine)}
+/* 参数折叠 */
+.spec-btn{
+  margin:2px 0 2px;font:600 12.5px/1 var(--sans);letter-spacing:.04em;
+  color:var(--pine);background:rgba(103,168,68,.12);
+  border:1px solid rgba(103,168,68,.45);border-radius:99px;
+  padding:9px 18px;cursor:pointer;transition:.2s;
+}
+.spec-btn:hover{background:rgba(103,168,68,.24)}
+.a-blue .spec-btn{color:#2b6a8f;background:rgba(57,140,190,.1);border-color:rgba(57,140,190,.4)}
+.a-blue .spec-btn:hover{background:rgba(57,140,190,.2)}
+.spec-body{display:none;margin-top:8px}
+.spec-toggle.open .spec-body{display:block;animation:specIn .35s ease}
+@keyframes specIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
+.tile{
+  background:rgba(58,134,214,.08);border:1.5px solid rgba(44,74,50,.2);border-radius:12px;
+  padding:12px 8px 10px;text-align:center;
+}
+.tile i{font-style:normal;display:block;font-size:17px;margin-bottom:5px}
+.tile b{display:block;font-size:13px;color:var(--pine)}
+.tile span{display:block;font-size:10.5px;color:#5a6b56;margin-top:3px;line-height:1.5}
+.scene{
+  display:flex;align-items:center;gap:9px;margin-top:14px;
+  font-size:12px;color:var(--pine);background:rgba(58,134,214,.08);
+  border:1.5px dashed rgba(58,134,214,.5);border-radius:10px;padding:9px 13px;line-height:1.6;
+}
+
+/* ===== 割完后的内容页 ===== */
+.next{
+  position:relative;z-index:5;
+  background:#f1f4e6;color:var(--ink);
+  padding:76px 20px 88px;
+}
+.next-hd{max-width:760px;margin:0 auto 36px;text-align:center}
+.next-hd .kicker{
+  font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--pine);
+  display:inline-block;border:1.5px solid rgba(44,74,50,.4);border-radius:999px;
+  padding:6px 16px;margin-bottom:16px;
+}
+.next-hd h2{font-family:var(--serif);font-weight:900;font-size:clamp(26px,3.4vw,40px);line-height:1.25}
+.next-hd .sub{font-size:14px;color:#5a6b56;margin-top:12px;line-height:1.8}
+.next-list{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+
+/* ===== 页脚（滚动结束出现） ===== */
+footer{background:var(--pine);color:#cfe0c8;text-align:center;padding:44px 20px 50px;position:relative;z-index:5}
+footer .links{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+footer .links a{color:#cfe0c8;font-size:13px;transition:.2s}
+footer .links a:hover{color:#a8d98a}
+footer .c{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;color:#8fa98a}
+
+@media (max-width:640px){
+  .next{padding:56px 16px 64px}
+  .gcard .inner{padding:18px 16px 16px}
+  .prod-grid{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .bot svg{width:92px;height:92px}
+  .bot .bob{left:-46px;top:-46px;width:92px;height:92px}
+  .bot-shadow{width:78px;height:52px}
+}
+@media (prefers-reduced-motion:reduce){
+  .bot .bob,.bot svg,.intro .hint i{animation:none}
+  .gcard{transition:opacity .3s}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 导航 ===== -->
+<nav class="nav">
+  <span class="logo">CARTESIUS<b>.BOT</b></span>
+  <div class="links">
+    <a href="../../index.html">主页</a>
+    <a class="hot" href="../sigma.html">← 返回 SIGMA</a>
+  </div>
+</nav>
+
+<!-- 割草进度 -->
+<div class="hud" id="hud">已修剪 <b>0%</b></div>
+
+<!-- ===== 滚动舞台 ===== -->
+<div class="scroll-wrap" id="wrap">
+  <div class="stage" id="stage">
+    <canvas id="cutCanvas"></canvas>
+
+    <!-- 开场标题 -->
+    <div class="intro" id="intro">
+      <span class="kicker">SIGMA · 事业项目 NO.02 — 滚动互动页</span>
+      <h1>Cartesius<b>.BOT</b></h1>
+      <div class="zh">智能割草机器人</div>
+      <div class="hint">向下滚动 · 看我割完这片草地<i>↓</i></div>
+    </div>
+
+    <!-- 割草机（顶部视角 · 卡通风：银灰车身 + 黑色顶罩 + 红色急停 + 大眼睛车灯） -->
+    <div class="bot" id="bot" aria-hidden="true">
+      <span class="bot-shadow"></span>
+      <div class="bob">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="cvBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f2f3ef"/>
+              <stop offset=".55" stop-color="#d4d8d2"/>
+              <stop offset="1" stop-color="#aeb4ac"/>
+            </linearGradient>
+          </defs>
+          <!-- 车轮 -->
+          <g fill="#27302a" stroke="#161d18" stroke-width="2.5">
+            <rect x="26" y="8"  width="28" height="15" rx="7.5"/>
+            <rect x="70" y="8"  width="28" height="15" rx="7.5"/>
+            <rect x="26" y="97" width="28" height="15" rx="7.5"/>
+            <rect x="70" y="97" width="28" height="15" rx="7.5"/>
+          </g>
+          <g stroke="#4a544c" stroke-width="2" stroke-linecap="round">
+            <path d="M33 12v7M41 12v7M49 12v7M77 12v7M85 12v7M93 12v7"/>
+            <path d="M33 101v7M41 101v7M49 101v7M77 101v7M85 101v7M93 101v7"/>
+          </g>
+          <!-- 车身 -->
+          <rect x="14" y="21" width="92" height="78" rx="39" fill="url(#cvBody)" stroke="#22301f" stroke-width="3"/>
+          <path d="M94 36q10 8 10 24t-10 24" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-linecap="round"/>
+          <!-- 黑色顶罩 -->
+          <ellipse cx="55" cy="60" rx="25" ry="23" fill="#20262a" stroke="#12171a" stroke-width="2.5"/>
+          <path d="M40 50q6 -8 18 -8" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="4" stroke-linecap="round"/>
+          <!-- 急停按钮 -->
+          <circle cx="90" cy="60" r="8" fill="#e23b2e" stroke="#8f1d12" stroke-width="2.5"/>
+          <circle cx="87.5" cy="57.5" r="2" fill="rgba(255,255,255,.8)"/>
+          <!-- 大灯眼睛 -->
+          <circle cx="99" cy="45" r="4.5" fill="#ffe066" stroke="#22301f" stroke-width="2"/>
+          <circle cx="99" cy="75" r="4.5" fill="#ffe066" stroke="#22301f" stroke-width="2"/>
+          <!-- 尾灯 -->
+          <circle cx="21" cy="60" r="3" fill="#7cf29d" stroke="#22301f" stroke-width="1.5"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 割完后内容页（滚动 100% 之后） ===== -->
+<section class="next">
+  <header class="next-hd">
+    <span class="kicker">CARTESIUS · 产品线</span>
+    <h2>两条产品线，两种割草现场</h2>
+    <p class="sub">ViMOW 守护家庭庭院，DiMOW 征服水利堤坝——同一套纯视觉导航大脑，两种作业舞台。</p>
+  </header>
+  <div class="next-list">
+
+    <!-- ===== ViMOW 庭院款 ===== -->
+    <article class="gcard prod a-green" data-no="V">
+      <div class="inner">
+        <div class="sec-hd"><span class="sec-no">V</span><div><span class="sec-kicker">VIMOW · YOUR SMART LAWN MANAGER</span><h3>ViMOW 庭院割草机器人</h3></div></div>
+        <p class="lead">专注您的草坪和庭院护理。VSLAM 纯视觉导航，无需埋设边界线、无需架设 RTK 基站——工作区边界只需设置一次即长期保存，随时在 amigo 应用里修改。</p>
+        <div class="prod-grid">
+          <figure class="ph">
+            <img src="assets/vimow.png" alt="ViMOW 庭院割草机器人卡通插画" style="object-position:50% 85%">
+            <figcaption>VIMOW · 智慧庭院 SCENE</figcaption>
+          </figure>
+          <div>
+            <h4>核心能力</h4>
+            <div class="chips"><span>VSLAM 纯视觉导航</span><span>无需 RTK 基站</span><span>无线虚拟边界</span><span>50% 爬坡能力</span><span>禁止区域设置</span><span>多工作区通道</span><span>艺术路径图案</span><span>amigo App 管理</span></div>
+            <h4>五步开工</h4>
+            <ol class="steps"><li>开箱检查</li><li>安装基站</li><li>开机激活</li><li>amigo 配对</li><li>边界学习 · 开始作业</li></ol>
+          </div>
+        </div>
+        <div class="spec-toggle">
+          <button class="spec-btn" type="button">更多详细参数 ▾</button>
+          <div class="spec-body">
+            <h4>详细参数</h4>
+            <div class="spec-wrap">
+              <table class="spec">
+                <thead><tr><th>参数</th><th>ViMOW</th></tr></thead>
+                <tbody>
+                  <tr><td>建议使用面积</td><td><b>≤ 2000㎡</b></td></tr>
+                  <tr><td>电池容量</td><td>9Ah</td></tr>
+                  <tr><td>平均作业速度</td><td>0.5m/s</td></tr>
+                  <tr><td>刀盘规格</td><td>三头旋转刀盘 · 割幅 240mm</td></tr>
+                  <tr><td>割草高度</td><td>25 - 75mm 可调</td></tr>
+                  <tr><td>最大爬坡角度</td><td>26°（坡度能力 50%）</td></tr>
+                  <tr><td>防水等级</td><td>IP66</td></tr>
+                  <tr><td>连接方式</td><td>蓝牙 · Wi-Fi · 4G</td></tr>
+                  <tr><td>噪音等级</td><td>60dB</td></tr>
+                  <tr><td>防丢失 / OTA 升级</td><td>支持</td></tr>
+                  <tr><td>设备尺寸</td><td>655 × 480 × 295 mm</td></tr>
+                  <tr><td>重量</td><td>18kg</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="scene">◎ 应用案例：加利福尼亚州尔湾别墅区</div>
+      </div>
+    </article>
+
+    <!-- ===== DiMOW 堤坝款 ===== -->
+    <article class="gcard prod a-blue" data-no="D">
+      <div class="inner">
+        <div class="sec-hd"><span class="sec-no">D</span><div><span class="sec-kicker">DIMOW · EXPLORATION AND NEVER-ENDING</span><h3>DiMOW 堤坝割草机器人</h3></div></div>
+        <p class="lead">新能源履带式堤坝割草机器人：楔形装甲外壳 + 双履带底盘，2kW 双伺服电机驱动，遥控 / 自动驾驶双模式，在水利堤坝的陡坡上安全自主作业，让防洪设施的日常养护机械化、常态化。</p>
+        <div class="prod-grid">
+          <figure class="ph">
+            <img src="assets/dimow.png" alt="DiMOW 光明湖1号堤坝割草机器人卡通插画" style="object-position:62% 50%">
+            <figcaption>DIMOW · 智慧水利 SCENE</figcaption>
+          </figure>
+          <div>
+            <h4>四大特性</h4>
+            <div class="tiles">
+              <div class="tile"><b>低噪音</b><span>不扰景区与周边居民</span></div>
+              <div class="tile"><b>低成本</b><span>替代人工，长期运维更省</span></div>
+              <div class="tile"><b>低污染</b><span>纯电动力，零尾气排放</span></div>
+              <div class="tile"><b>高效率</b><span>坡面机械化养护覆盖更全</span></div>
+            </div>
+            <h4>产品关键词</h4>
+            <div class="chips"><span>履带式底盘</span><span>新能源动力</span><span>35° 爬坡</span><span>遥控 / 自动驾驶</span><span>拆卸换电</span><span>自主避障</span></div>
+          </div>
+        </div>
+        <div class="spec-toggle">
+          <button class="spec-btn" type="button">更多详细参数 ▾</button>
+          <div class="spec-body">
+            <h4>详细参数 · 光明湖 1 号</h4>
+            <div class="spec-wrap">
+              <table class="spec">
+                <thead><tr><th>参数</th><th>DiMOW · 光明湖 1 号</th></tr></thead>
+                <tbody>
+                  <tr><td>整车尺寸</td><td>1365 × 1240 × 825 mm</td></tr>
+                  <tr><td>净重</td><td><b>265kg</b></td></tr>
+                  <tr><td>行走速度</td><td>5km/h（2kW 无刷伺服电机 ×2）</td></tr>
+                  <tr><td>爬坡能力</td><td><b>≤ 35°</b></td></tr>
+                  <tr><td>工作效率</td><td><b>2000㎡ / 小时</b></td></tr>
+                  <tr><td>割草系统</td><td>割幅 80cm · 刀盘升降 2-20cm · 800W ×2 · 5000rpm</td></tr>
+                  <tr><td>控制方式</td><td>遥控 / 自动驾驶</td></tr>
+                  <tr><td>动力电池</td><td>48V 磷酸铁锂 · 50Ah（支持拆卸换电）</td></tr>
+                  <tr><td>续航 / 充电</td><td>2.5 - 4.5h / 1.5 - 3h</td></tr>
+                  <tr><td>防护等级</td><td>IP55</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="scene">◎ 应用案例：光明湖水利风景区</div>
+      </div>
+    </article>
+
+    <!-- ===== 结尾导航 ===== -->
+    <article class="gcard a-yellow" data-no="→">
+      <div class="inner">
+        <div class="sec-hd"><span class="sec-no">→</span><div><span class="sec-kicker">KEEP EXPLORING · 继续探索</span><h3>从庭院到堤坝</h3></div></div>
+        <p>ViMOW 把草坪管起来，DiMOW 把堤坝护起来——割草这件事，正在从体力活变成技术活。</p>
+        <div class="btns">
+          <a href="#wrap">↑ 回看割草演示</a>
+          <a class="pri" href="cartesius.html">← 返回园区导览</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ===== 页脚 ===== -->
+<footer>
+  <div class="links">
+    <a href="../sigma.html">← 返回 SIGMA</a>
+    <a href="../../index.html">George Zhang · 主页</a>
+    <a href="../hamuna/hamuna.html">Hamuna.AI</a>
+    <a href="../orion/orion.html">ORION</a>
+  </div>
+  <div class="c">© 2026 George Zhang · CARTESIUS.BOT</div>
+</footer>
+
+<script>
+/* ================= 滚动驱动割草机 ================= */
+const wrap = document.getElementById('wrap');
+const stage = document.getElementById('stage');
+const canvas = document.getElementById('cutCanvas');
+const ctx = canvas.getContext('2d');
+const bot = document.getElementById('bot');
+const botBob = bot.querySelector('.bob');
+const hud = document.getElementById('hud');
+const intro = document.getElementById('intro');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let W = 0, H = 0, DPR = 1;
+let pathPts = [], cum = [], total = 0;
+const ROWS = [.24, .50, .76];           /* 三条割草道（vh 比例） */
+
+/* 确定性伪随机（锯齿稳定不闪） */
+function sr(n){ const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+function resize(){
+  W = innerWidth; H = innerHeight;
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  /* 蛇形路径：右→左，掉头，左→右，掉头，右→左 */
+  const y1 = H * ROWS[0], y2 = H * ROWS[1], y3 = H * ROWS[2];
+  const XL = -W * .14, XR = W * 1.14;
+  pathPts = [[XR,y1],[XL,y1],[XL,y2],[XR,y2],[XR,y3],[XL,y3]];
+  cum = [0]; total = 0;
+  for(let i = 1; i < pathPts.length; i++){
+    total += Math.abs(pathPts[i][0]-pathPts[i-1][0]) + Math.abs(pathPts[i][1]-pathPts[i-1][1]);
+    cum.push(total);
+  }
+}
+addEventListener('resize', resize);
+
+/* 路径求点：p∈[0,1] → {x,y,angle} */
+function pointAt(p){
+  const d = Math.max(0, Math.min(1, p)) * total;
+  let i = 1; while(i < cum.length - 1 && cum[i] < d) i++;
+  const a = pathPts[i-1], b = pathPts[i];
+  const segLen = cum[i] - cum[i-1] || 1;
+  const t = (d - cum[i-1]) / segLen;
+  return { x: a[0] + (b[0]-a[0])*t, y: a[1] + (b[1]-a[1])*t,
+           ang: Math.atan2(b[1]-a[1], b[0]-a[0]) * 180/Math.PI };
+}
+
+/* ================= 割痕绘制 ================= */
+const HALF = () => Math.max(30, Math.min(46, H * .055));   /* 割痕半宽 */
+
+function stripEdges(y0, y1, seed){
+  /* 预生成边缘锯齿函数（每 34px 一个小凹凸） */
+  return (x) => {
+    const i = Math.floor(x / 34);
+    const f = x / 34 - i;
+    const a = (sr(i*3.7 + seed) - .5) * 5.5;
+    const b = (sr((i+1)*3.7 + seed) - .5) * 5.5;
+    return y0 + a + (b - a) * f + Math.sin(f * Math.PI) * -1.5;
+  };
+}
+function drawStrip(rowIdx, xNow){
+  const y = H * ROWS[rowIdx];
+  const hw = HALF();
+  const yT = y - hw, yB = y + hw;
+  const a = pathPts[rowIdx*2], b = pathPts[rowIdx*2+1];
+  const xStart = a[0], rtl = a[0] > b[0];
+  const x0 = Math.max(-80, Math.min(xNow, xStart));
+  const x1 = Math.min(W + 80, Math.max(xNow, xStart));
+  if (x1 - x0 < 2) return;
+  const seed = rowIdx * 17.3;
+  const eT = stripEdges(yT, yB, seed);
+  const eB = stripEdges(yB, yT, seed + 91.7);
+
+  /* 割痕路径（锯齿上下缘） */
+  const trace = () => {
+    ctx.beginPath();
+    ctx.moveTo(x0, eT(x0));
+    for(let x = x0; x <= x1; x += 17) ctx.lineTo(x, eT(x));
+    ctx.lineTo(x1, eT(x1));
+    for(let x = x1; x >= x0; x -= 17) ctx.lineTo(x, eB(x));
+    ctx.closePath();
+  };
+
+  /* 卡通割痕：扁平亮草色 + 深绿描边 */
+  ctx.fillStyle = '#b9e46e';
+  trace(); ctx.fill();
+
+  /* 轮胎压痕：两条暗色滚线 */
+  ctx.save(); trace(); ctx.clip();
+  ctx.strokeStyle = 'rgba(74,128,44,.4)'; ctx.lineWidth = Math.max(4, hw * .16);
+  ctx.beginPath(); ctx.moveTo(x0, y - hw*.42); ctx.lineTo(x1, y - hw*.42); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, y + hw*.42); ctx.lineTo(x1, y + hw*.42); ctx.stroke();
+  ctx.restore();
+
+  /* 割痕边缘：深绿描边（卡通勾线） */
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(64,116,40,.9)';
+  ctx.beginPath(); ctx.moveTo(x0, eT(x0));
+  for(let x = x0; x <= x1; x += 17) ctx.lineTo(x, eT(x)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, eB(x0));
+  for(let x = x0; x <= x1; x += 17) ctx.lineTo(x, eB(x)); ctx.stroke();
+
+  /* 割草机身后 260px 内的提亮（刚割完还发亮） */
+  const gx = rtl ? Math.max(x0, xNow) : Math.min(x1, xNow);
+  const gw = 260;
+  const gg = ctx.createLinearGradient(gx, 0, rtl ? gx + gw : gx - gw, 0);
+  gg.addColorStop(0, 'rgba(240,255,180,.32)'); gg.addColorStop(1, 'rgba(240,255,180,0)');
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(Math.min(gx, rtl ? gx+gw : gx-gw), yT - 6, gw, (yB - yT) + 12);
+  ctx.clip();
+  ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/* 未割草地上的小雏菊（卡通小花，会被割痕盖掉） */
+function drawDaisies(){
+  ctx.save();
+  for(let i = 0; i < 14; i++){
+    const x = sr(i*1.3) * W, y = sr(i*2.9 + 5) * H;
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    for(let k = 0; k < 5; k++){
+      const a = k / 5 * Math.PI * 2 + i * 1.7;
+      ctx.beginPath(); ctx.arc(x + Math.cos(a)*3.4, y + Math.sin(a)*3.4, 2.3, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = '#ffd23e';
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ================= 草屑粒子 ================= */
+const parts = [];
+function spawnParts(x, y, angDeg){
+  const a = (angDeg + 180) * Math.PI/180;   /* 反方向飞出 */
+  for(let i = 0; i < 3; i++){
+    const sp = 60 + Math.random() * 130;
+    const ja = a + (Math.random() - .5) * 1.2;
+    parts.push({
+      x: x + (Math.random()-.5)*30, y: y + (Math.random()-.5)*34,
+      vx: Math.cos(ja)*sp, vy: Math.sin(ja)*sp,
+      life: 0, max: .55 + Math.random()*.6,
+      s: 2 + Math.random()*2.6, r: Math.random()*Math.PI,
+      vr: (Math.random()-.5)*10,
+      c: ['#9ed664','#b2e07a','#86c04e','#d7eb9a'][Math.floor(Math.random()*4)]
+    });
+  }
+  if (parts.length > 190) parts.splice(0, parts.length - 190);
+}
+function stepParts(dt){
+  for(let i = parts.length - 1; i >= 0; i--){
+    const p = parts[i];
+    p.life += dt;
+    if (p.life > p.max){ parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= .96; p.vy *= .96; p.r += p.vr * dt;
+    const k = 1 - p.life / p.max;
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(p.r);
+    ctx.globalAlpha = k * .9;
+    ctx.fillStyle = p.c;
+    ctx.fillRect(-p.s/2, -p.s/4, p.s, p.s/2);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ================= 主循环 ================= */
+let pTarget = 0, pSm = 0, lastT = performance.now(), lastP = 0;
+addEventListener('scroll', () => {
+  const max = wrap.offsetHeight - innerHeight;
+  pTarget = Math.max(0, Math.min(1, scrollY / max));
+}, { passive: true });
+
+function frame(t){
+  const dt = Math.min(.05, (t - lastT) / 1000); lastT = t;
+  pSm += (pTarget - pSm) * (reduceMotion ? 1 : .085);   /* 平滑滚动 */
+
+  const pos = pointAt(pSm);
+
+  /* 割草机位置与朝向 */
+  bot.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+  botBob.style.rotate = pos.ang + 'deg';
+
+  /* 割痕画布 */
+  ctx.clearRect(0, 0, W, H);
+  drawDaisies();
+  for(let r = 0; r < 3; r++){
+    const a = pathPts[r*2], b = pathPts[r*2+1];
+    const rowP0 = cum[r*2] / total, rowP1 = cum[r*2+1] / total;
+    if (pSm <= rowP0) continue;
+    const f = Math.min(1, (pSm - rowP0) / (rowP1 - rowP0));
+    const xNow = a[0] + (b[0]-a[0]) * f;
+    drawStrip(r, xNow);
+  }
+
+  /* 草屑粒子：只在推进时产生 */
+  if (!reduceMotion && Math.abs(pSm - lastP) > .0004) spawnParts(pos.x, pos.y, pos.ang);
+  lastP = pSm;
+  stepParts(dt);
+
+  /* HUD 与开场标题淡出 */
+  hud.innerHTML = '已修剪 <b>' + Math.round(pSm * 100) + '%</b>';
+  intro.style.opacity = Math.max(0, 1 - pSm * 16);
+
+  requestAnimationFrame(frame);
+}
+resize();
+requestAnimationFrame(frame);
+
+/* 内容页卡片：进入视口浮现（滚动 100% 后的下一屏） */
+/* 参数展开/收起 */
+document.querySelectorAll('.spec-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const box = btn.closest('.spec-toggle');
+    const open = box.classList.toggle('open');
+    btn.textContent = open ? '收起参数 ▴' : '更多详细参数 ▾';
+  });
+});
+const io = new IntersectionObserver(es => es.forEach(e => {
+  e.target.classList.toggle('on', e.isIntersecting);
+}), { threshold: .15 });
+document.querySelectorAll('.next .gcard').forEach(c => io.observe(c));
+</script>
+</body>
+</html>

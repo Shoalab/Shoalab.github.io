@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>海晶集团 · 海洋晶电生态 V-01</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== SpaceX 体系：虚空黑 + 星白 + 仪表排版 =====
+   颜色只来自摄影本身，UI 铬件全单色；无阴影无辉光，
+   深度全部由全幅照片与黑色渐隐Letterbox承担 */
+:root{
+  --void:#000000;              /* 虚空黑：唯一画布 */
+  --star:#f0f0fa;              /* 星白：唯一前景（冷光感） */
+  --steel:#545457;             /* 暗钢：次级标签/分隔 */
+  --gun:#404040;               /* 枪灰：结构细线 */
+  --sans:'Barlow','Noto Sans SC',-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--void);color:var(--star);font-family:var(--sans);overflow-x:hidden}
+::selection{background:var(--star);color:#000}
+a:focus-visible{outline:1px solid var(--star);outline-offset:3px}
+
+/* 全局胶片颗粒（电影质感，保留的炫酷件） */
+.grain{position:fixed;inset:0;width:100%;height:100%;z-index:80;pointer-events:none;opacity:.09}
+
+/* 顶部进度细线（1px 星白） */
+.topline{position:fixed;top:0;left:0;height:1px;width:0;background:var(--star);z-index:60}
+
+/* ===== 导航：裸置于虚空，无底无影 ===== */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;gap:18px;
+  padding:18px 4vw}
+.wordmark{color:var(--star);text-decoration:none;flex:none;line-height:1}
+.wordmark b{display:block;font:700 15px/1 var(--sans);letter-spacing:.14em}
+.wordmark small{display:block;margin-top:4px;font:500 8px/1 var(--sans);letter-spacing:.34em;color:var(--steel)}
+.topnav{display:flex;align-items:center;gap:22px}
+.topnav>a{font:700 11px/1 var(--sans);letter-spacing:.14em;color:var(--star);opacity:.55;
+  text-decoration:none;padding:6px 0;border-bottom:1px solid transparent;
+  transition:opacity .2s ease,border-color .2s ease}
+.topnav>a:hover{opacity:1}
+.topnav>a.on{opacity:1;border-bottom-color:var(--star)}
+.topnav .depth{font:700 11px/1 var(--sans);letter-spacing:.12em;color:var(--star);
+  font-variant-numeric:tabular-nums;border:1px solid var(--star);border-radius:4px;
+  padding:9px 13px;min-width:96px;text-align:center}
+.topnav>a.back{border:1px solid var(--gun);border-radius:4px;padding:9px 13px;opacity:.85}
+.topnav>a.back:hover{border-color:var(--star);opacity:1}
+@media (max-width:900px){.topnav>a:not(.back){display:none}}
+@media (max-width:560px){.topnav .depth{display:none}}
+
+/* ===== 全幅照片章节（任务视口） ===== */
+.plate{position:relative;min-height:100vh;display:flex;align-items:center;
+  background-size:cover;background-position:center}
+/* 顶部 Letterbox 渐隐：护导航可读 */
+.plate::before{content:'';position:absolute;inset:0 0 auto 0;height:150px;z-index:1;
+  background:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 100%);pointer-events:none}
+/* 底部渐隐回虚空：照片边缘溶解（Image Bleed） */
+.plate::after{content:'';position:absolute;inset:auto 0 0 0;height:24vh;z-index:1;
+  background:linear-gradient(0deg,#000 2%,rgba(0,0,0,0) 100%);pointer-events:none}
+/* 左侧压暗：文字直接浮在照片上（无卡片无底板） */
+.plate .scrim{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.68) 0%,rgba(0,0,0,.34) 40%,rgba(0,0,0,0) 64%)}
+.plate--hero{background-image:url(assets/bg-hero.jpg);background-position:50% 62%}
+.plate--lamp{background-image:url(assets/bg-lamp.jpg);background-position:50% 30%;filter:saturate(1.02)}
+.plate--power{background-image:url(assets/bg-power.jpg);background-position:50% 46%;filter:saturate(1.08) brightness(.96)}
+.plate--fish{background-image:url(assets/bg-fish.jpg);background-position:50% 58%}
+.plate--ship{background-image:url(assets/bg-sub.jpg);background-position:50% 52%;filter:saturate(1.05)}
+
+/* 幽灵描边章节号（HUD 残影，保留的炫酷件） */
+.plate .no{position:absolute;top:9vh;right:2vw;z-index:1;pointer-events:none;
+  font:700 clamp(150px,24vw,320px)/1 var(--sans);letter-spacing:0;
+  color:transparent;-webkit-text-stroke:1px rgba(240,240,250,.12)}
+@media (max-width:760px){.plate .no{top:12vh;-webkit-text-stroke-color:rgba(240,240,250,.09)}}
+
+/* 勘测注记（右下角坐标读数） */
+.plate figcaption{position:absolute;right:4vw;bottom:26px;z-index:2;
+  font:500 9.5px/1.7 var(--sans);letter-spacing:.16em;color:var(--steel);text-align:right}
+.plate figcaption b{color:var(--star);font-weight:700}
+
+/* ===== 文字块：直接浮于摄影，左三分之一 ===== */
+.txt{position:relative;z-index:2;max-width:560px;padding:0 0 0 4vw}
+.kick{display:inline-flex;align-items:center;gap:12px;
+  font:700 11px/1.6 var(--sans);letter-spacing:.18em;color:var(--star)}
+.kick::before{content:'';width:26px;height:1px;background:var(--star);opacity:.55;flex:none}
+.kick i{font-style:normal;color:var(--steel)}
+h1,h2{font-weight:700;color:var(--star)}
+h1{margin-top:26px;font-size:clamp(58px,9vw,124px);line-height:1.02;letter-spacing:.02em}
+h2{margin-top:22px;font-size:clamp(38px,5.2vw,60px);line-height:1.1;letter-spacing:.02em}
+.en{margin-top:12px;font:500 11px/1.8 var(--sans);letter-spacing:.34em;color:var(--steel)}
+.co-name{margin-top:10px;font:500 11px/1.8 var(--sans);letter-spacing:.18em;color:var(--steel)}
+.lead{margin-top:20px;max-width:470px;
+  font:400 13.5px/1.95 var(--sans);letter-spacing:.06em;color:rgba(240,240,250,.78)}
+.lead strong{color:var(--star);font-weight:600}
+
+/* 首屏四公司名录（仪表行） */
+.cos{margin-top:44px;display:flex;flex-wrap:wrap}
+.cos .co{padding:4px 22px 4px 0;margin-right:22px;border-right:1px solid var(--gun)}
+.cos .co:last-child{border-right:none}
+.cos .co .idx{font:700 10px/1 var(--sans);letter-spacing:.2em;color:var(--steel)}
+.cos .co b{display:block;margin-top:7px;font:700 15px/1.4 var(--sans);letter-spacing:.1em;color:var(--star)}
+.cos .co small{display:block;margin-top:3px;font:500 8.5px/1.6 var(--sans);letter-spacing:.2em;color:var(--steel)}
+@media (max-width:760px){.cos .co{padding:4px 14px 4px 0;margin-right:14px}}
+
+/* 下潜提示（保留动效） */
+.cue{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:3;
+  font:700 10px/1 var(--sans);letter-spacing:.34em;color:rgba(240,240,250,.85);
+  animation:cue 2.4s ease-in-out infinite}
+@keyframes cue{0%,100%{opacity:.4;transform:translate(-50%,0)}50%{opacity:1;transform:translate(-50%,8px)}}
+@media (prefers-reduced-motion:reduce){.cue{animation:none}}
+
+/* ===== 仪表台账（行式读数） ===== */
+.ledger{margin-top:42px;max-width:470px}
+.ledger .row{display:flex;justify-content:space-between;align-items:baseline;gap:18px;
+  border-top:1px solid rgba(240,240,250,.18);padding:14px 2px 12px}
+.ledger .row:first-child{border-top:1px solid rgba(240,240,250,.55)}
+.ledger .k{font:500 10px/1.7 var(--sans);letter-spacing:.16em;color:var(--steel);transition:color .25s ease}
+.ledger .v{font:700 clamp(24px,2.8vw,32px)/1.1 var(--sans);letter-spacing:.02em;color:var(--star);
+  font-variant-numeric:tabular-nums;text-align:right}
+.ledger .row:hover .k{color:var(--star)}
+.ledger .v small{font:500 .42em/1 var(--sans);color:var(--steel);letter-spacing:.08em;margin-left:3px}
+
+/* ===== 终点（左对齐，回到虚空） ===== */
+.finale{max-width:1120px;margin:0 auto;padding:22vh 4vw 12vh}
+.finale h2{font-size:clamp(42px,6vw,76px)}
+.finale .lead{margin-top:22px}
+.lattice{margin:40px 0 0;display:block;color:var(--star);opacity:.6}
+.btns{display:flex;gap:18px;margin-top:44px;flex-wrap:wrap}
+.btns a{display:inline-block;text-decoration:none;
+  font:700 12px/1 var(--sans);letter-spacing:.14em;
+  padding:15px 26px;border-radius:4px;border:1px solid var(--star);color:var(--star);
+  transition:background-color .2s ease,border-color .2s ease,color .2s ease}
+.btns a:hover{background:rgba(240,240,250,.12)}
+.btns a.gho{border-color:var(--steel);color:var(--steel)}
+.btns a.gho:hover{border-color:var(--star);color:var(--star);background:transparent}
+
+/* ===== 页脚 ===== */
+footer{max-width:1120px;margin:0 auto;padding:24px 4vw 44px;border-top:1px solid var(--gun);
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  font:500 10px/1.9 var(--sans);letter-spacing:.16em;color:var(--steel)}
+
+/* ===== 入场 ===== */
+.rv{opacity:0;transform:translateY(18px);
+  transition:opacity .7s ease var(--d,0s),transform .7s cubic-bezier(.5,0,.3,1) var(--d,0s)}
+.rv.in{opacity:1;transform:translateY(0)}
+@media (prefers-reduced-motion:reduce){
+  .rv,.rv.in{opacity:1;transform:none;transition:none}
+}
+@media (max-width:760px){
+  .txt{padding:0 24px;max-width:100%}
+  .ledger{max-width:100%}
+  .lead{max-width:100%}
+  .plate figcaption{right:24px}
+}
+</style>
+</head>
+<body>
+
+<div class="topline" id="topline"></div>
+
+<nav class="topbar">
+  <a class="wordmark" href="#top"><b>海晶集团</b><small>SEA CRYSTAL GROUP</small></a>
+  <div class="topnav">
+    <a href="#lamp" data-sec="lamp">照明</a>
+    <a href="#power" data-sec="power">电力</a>
+    <a href="#fish" data-sec="fish">水产</a>
+    <a href="#ship" data-sec="ship">船舶</a>
+    <span class="depth" id="depth">0 M</span>
+    <a class="back" href="../vision.html">← 远见计划</a>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- ===== 首屏：暮色海面全幅 ===== -->
+  <header class="plate plate--hero">
+    <div class="scrim"></div>
+    <div class="txt">
+      <div class="kick rv">OCEAN PROGRAM · <i>V-01</i> · 五行属水 · 海洋晶电生态</div>
+      <h1 class="rv" style="--d:.06s">海晶集团</h1>
+      <div class="en rv" style="--d:.12s">SEA CRYSTAL GROUP</div>
+      <p class="lead rv" style="--d:.18s">一百年前，我们从退潮后的礁盘上采下第一块会发光的<strong>海晶矿</strong>，做成第一盏晶灯。今天，四家公司仍从同一片海里生长——<strong>光从海里来，电从海里来，餐桌上和航线上的，也来自海里。</strong></p>
+      <div class="cos" aria-hidden="true">
+        <div class="co rv" style="--d:.24s"><span class="idx">01</span><b>海晶照明公司</b><small>LIGHTING · EST. 1893</small></div>
+        <div class="co rv" style="--d:.3s"><span class="idx">02</span><b>海晶电力公司</b><small>POWER</small></div>
+        <div class="co rv" style="--d:.36s"><span class="idx">03</span><b>海晶水产公司</b><small>AQUATIC</small></div>
+        <div class="co rv" style="--d:.42s"><span class="idx">04</span><b>海晶船舶公司</b><small>SHIPBUILDING</small></div>
+      </div>
+    </div>
+    <figure>
+      <figcaption><b>N36°32′</b> · 暮色外海 · 归港船队<br>DUSK ROADS / FLEET RETURNING</figcaption>
+    </figure>
+    <div class="cue">沿线下潜 ↓</div>
+  </header>
+
+  <!-- ===== 01 海晶照明公司 ===== -->
+  <section class="plate plate--lamp" id="lamp" data-no="01">
+    <div class="scrim"></div>
+    <span class="no" aria-hidden="true">01</span>
+    <div class="txt">
+      <div class="kick rv">COMPANY 01 · EST. 1893 / <i>集团最悠久的业务</i></div>
+      <h2 class="rv" style="--d:.06s">一盏灯，从海里来</h2>
+      <div class="co-name rv" style="--d:.1s">海晶照明公司 · HAIJING LIGHTING CO., LTD.</div>
+      <p class="lead rv" style="--d:.14s">集团最悠久的业务，起点不是工厂，是海岸。先民把礁盘上会发光的海晶矿切成灯芯，点亮第一座灯塔；今天的海晶照明以<strong>晶体光源</strong>供给两亿盏灯——更亮，也更省。</p>
+      <div class="ledger">
+        <div class="row rv"><span class="k">晶光源在网 LAMPS LIVE</span><span class="v">2.1<small>亿盏</small></span></div>
+        <div class="row rv" style="--d:.06s"><span class="k">光效对比白炽 EFFICIENCY</span><span class="v">+68<small>%</small></span></div>
+        <div class="row rv" style="--d:.12s"><span class="k">供应国家与地区 MARKETS</span><span class="v">120<small>+</small></span></div>
+      </div>
+    </div>
+    <figure>
+      <figcaption><b>N35°58′</b> · 岬角灯塔 · 第一盏晶灯复立处<br>CAPE STATION / CRYSTAL LAMP NO.1</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== 02 海晶电力公司 ===== -->
+  <section class="plate plate--power" id="power" data-no="02">
+    <div class="scrim"></div>
+    <span class="no" aria-hidden="true">02</span>
+    <div class="txt">
+      <div class="kick rv">COMPANY 02 · -812M / <i>陆海电网与智慧调度</i></div>
+      <h2 class="rv" style="--d:.06s">山与海，同一张网</h2>
+      <div class="co-name rv" style="--d:.1s">海晶电力公司 · HAIJING POWER CO., LTD.</div>
+      <p class="lead rv" style="--d:.14s">深山的铁塔把水电与风光送进城市灯火，外海的风机与潮汐电站同步并网——陆上与海底，同一张网由<strong>智慧调度</strong>实时平衡，毫秒之间调度每一度电。绿电点亮两岸，也撑起集团最主要的收入。</p>
+      <div class="ledger">
+        <div class="row rv"><span class="k">占集团营收 REVENUE SHARE</span><span class="v">61<small>%</small></span></div>
+        <div class="row rv" style="--d:.06s"><span class="k">清洁能源装机 CLEAN CAPACITY</span><span class="v">46<small>GW</small></span></div>
+        <div class="row rv" style="--d:.12s"><span class="k">陆海输电线路 GRID LINES</span><span class="v">24,000<small>KM</small></span></div>
+        <div class="row rv" style="--d:.18s"><span class="k">并网绿电占比 GREEN SHARE</span><span class="v">92<small>%</small></span></div>
+      </div>
+    </div>
+    <figure>
+      <figcaption><b>N33°45′</b> · 城市灯火 · 陆上电网实时负载<br>LAND GRID / CITY CIRCUITS LIVE</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== 03 海晶水产公司 ===== -->
+  <section class="plate plate--fish" id="fish" data-no="03">
+    <div class="scrim"></div>
+    <span class="no" aria-hidden="true">03</span>
+    <div class="txt">
+      <div class="kick rv">COMPANY 03 · -1,947M / <i>生态养殖与远洋渔获</i></div>
+      <h2 class="rv" style="--d:.06s">深海，也是牧场</h2>
+      <div class="co-name rv" style="--d:.1s">海晶水产公司 · HAIJING AQUATIC CO., LTD.</div>
+      <p class="lead rv" style="--d:.14s">以海养海——环形生态网箱随洋流列阵，<strong>不投药、不竭泽</strong>，捕捞配额由声呐追踪自动校准，把每一片渔场都用成可持续的。</p>
+      <div class="ledger">
+        <div class="row rv"><span class="k">生态网箱面积 RANCH AREA</span><span class="v">12<small>万㎡</small></span></div>
+        <div class="row rv" style="--d:.06s"><span class="k">洄游通道保护 SPECIES SAFE</span><span class="v">24<small>种</small></span></div>
+        <div class="row rv" style="--d:.12s"><span class="k">抗生素 · 投喂污染 CHEMICALS</span><span class="v">0</span></div>
+      </div>
+    </div>
+    <figure>
+      <figcaption><b>-1,947M</b> · 峡湾生态渔场 · 环形网箱列阵<br>FJORD RANCH / CIRCULAR NET PENS</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== 04 海晶船舶公司 ===== -->
+  <section class="plate plate--ship" id="ship" data-no="04">
+    <div class="scrim"></div>
+    <span class="no" aria-hidden="true">04</span>
+    <div class="txt">
+      <div class="kick rv">COMPANY 04 · 0 → -3,200M / <i>潜艇 · 海洋勘查与采矿</i></div>
+      <h2 class="rv" style="--d:.06s">最深的船，叫潜艇</h2>
+      <div class="co-name rv" style="--d:.1s">海晶船舶公司 · HAIJING SHIPBUILDING CO., LTD.</div>
+      <p class="lead rv" style="--d:.14s">造船，更下潜。海晶船舶最拿手的是<strong>潜艇</strong>——勘查艇把深海矿脉绘成海图，采矿艇把多金属结核送上母船；海面之上，双燃料船队仍载着每一箱照明与渔获，驶向四十二条航线。</p>
+      <div class="ledger">
+        <div class="row rv"><span class="k">在役潜艇 SUBMARINES</span><span class="v">11<small>艘</small></span></div>
+        <div class="row rv" style="--d:.06s"><span class="k">勘查海床 CHARTED SEABED</span><span class="v">5.2<small>万km²</small></span></div>
+        <div class="row rv" style="--d:.12s"><span class="k">深海采矿产能 MINING YIELD</span><span class="v">90<small>万吨/年</small></span></div>
+        <div class="row rv" style="--d:.18s"><span class="k">船队碳强度对比 2018 CARBON</span><span class="v">-41<small>%</small></span></div>
+      </div>
+    </div>
+    <figure>
+      <figcaption><b>N43°12′</b> · 挪威海 · 勘查潜艇浮航转场<br>NORWEGIAN SEA / SURVEY SUB IN TRANSIT</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== 终点：虚空 ===== -->
+  <section class="finale" id="fin">
+    <h2 class="rv">一片海，点亮四家公司</h2>
+    <p class="lead rv" style="--d:.06s">一块海晶，先成为灯，再成为电，再成为渔场与航道。深海回报我们的，我们如数还给深海。</p>
+    <!-- 盐晶格纹 -->
+    <svg class="lattice rv" style="--d:.12s" width="120" height="34" viewBox="0 0 120 34" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1">
+        <path d="M10 17 L20 11 L30 17 L20 23 Z"/>
+        <path d="M50 17 L60 11 L70 17 L60 23 Z"/>
+        <path d="M90 17 L100 11 L110 17 L100 23 Z"/>
+        <line x1="30" y1="17" x2="50" y2="17"/>
+        <line x1="70" y1="17" x2="90" y2="17"/>
+      </g>
+    </svg>
+    <div class="btns rv" style="--d:.18s">
+      <a href="#top">↑ 回到海面</a>
+      <a class="gho" href="../vision.html">← 返回 远见计划</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span>© 2026 海晶集团 · 虚构企业 · VISION V-01 · 五行属水</span>
+  <span>海晶照明 × 海晶电力 × 海晶水产 × 海晶船舶</span>
+</footer>
+
+<img class="grain" alt="" aria-hidden="true"
+  src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>">
+
+<script>
+(function(){
+  var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 入场 */
+  var rvs=[].slice.call(document.querySelectorAll('.rv'));
+  if('IntersectionObserver' in window && !rm){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+    },{threshold:.18});
+    rvs.forEach(function(el){io.observe(el)});
+  }else{ rvs.forEach(function(el){el.classList.add('in')}); }
+
+  /* 区段→导航高亮 */
+  var links=[].slice.call(document.querySelectorAll('.topnav>a[data-sec]'));
+  var map={}; links.forEach(function(a){map[a.dataset.sec]=a});
+  if('IntersectionObserver' in window){
+    var so=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        var a=map[e.target.id]; if(!a)return;
+        if(e.isIntersecting){
+          links.forEach(function(x){x.classList.remove('on')});
+          a.classList.add('on');
+        }
+      });
+    },{threshold:.4});
+    ['lamp','power','fish','ship'].forEach(function(id){
+      var el=document.getElementById(id); if(el)so.observe(el);
+    });
+  }
+
+  /* 顶部进度线 + 深度读数（scroll 直更） */
+  var topline=document.getElementById('topline'),depthEl=document.getElementById('depth');
+  function update(){
+    var max=document.documentElement.scrollHeight-innerHeight;
+    var p=max>0?Math.min(1,Math.max(0,scrollY/max)):0;
+    if(topline)topline.style.width=(p*100).toFixed(2)+'%';
+    if(depthEl)depthEl.textContent='-'+Math.round(p*3200).toLocaleString()+' M';
+  }
+  addEventListener('scroll',update,{passive:true});
+  update();
+})();
+</script>
+
+</body>
+</html>

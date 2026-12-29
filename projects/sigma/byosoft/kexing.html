@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Byosoft.QA · 科兴科学园导览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f3ef;
+  --card2:#dfddd6;
+  --line:rgba(26,26,24,.12);
+  --text:#1a1a18;
+  --sub:#70706a;
+  --sans:'Noto Sans SC',sans-serif;
+  --serif:'Playfair Display','Noto Serif SC',serif;
+  --mono:'JetBrains Mono',Consolas,monospace;
+  --accent:#000091;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);overflow:hidden}
+::selection{background:#1a1a18;color:#f4f3ef}
+
+/* ========== 顶部导航栏 ========== */
+.topbar{
+  height:54px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:0 clamp(14px,2.5vw,28px);
+  border-bottom:1px solid var(--line);
+  background:rgba(244,243,239,.92);
+  backdrop-filter:blur(8px);
+  position:relative;z-index:10;
+}
+.back{
+  display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+  font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:.05em;
+  color:var(--text);background:#fff;
+  border:1px solid rgba(26,26,24,.18);
+  border-radius:5px;padding:8px 16px;transition:.22s;
+}
+.back i{font-style:normal;transition:transform .22s;color:var(--sub)}
+.back:hover{background:#1a1a18;color:#f4f3ef;border-color:#1a1a18}
+.back:hover i{transform:translateX(-3px);color:#f4f3ef}
+.topbar__label{
+  font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.14em;
+  color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.topbar__label b{color:var(--accent);font-weight:700}
+
+/* ========== 全屏舞台 ========== */
+.stage-area{
+  height:calc(100vh - 55px);
+  display:flex;align-items:center;justify-content:center;
+  padding:clamp(10px,2vw,22px);
+  overflow:auto;
+}
+.stage{
+  position:relative;flex:none;
+  width:min(100%, calc((100vh - 99px) * 1.5));
+  aspect-ratio:1536/1024;
+  border-radius:10px;overflow:hidden;
+  background:var(--card2);
+  border:1px solid rgba(26,26,24,.07);
+  box-shadow:0 22px 48px rgba(26,26,24,.10);
+}
+.stage img{display:block;width:100%;height:100%;object-fit:cover}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* 楼体热区 */
+.bld{
+  fill:rgba(0,0,145,0);
+  stroke:rgba(26,26,24,0);
+  stroke-width:2.5;stroke-linejoin:round;
+  cursor:pointer;
+  transition:fill .28s,stroke .28s,filter .28s;
+}
+.bld.on{
+  fill:rgba(0,0,145,.13);
+  stroke:rgba(26,26,24,0);   /* 划分线条隐藏：只保留填充与泛光高亮 */
+  filter:drop-shadow(0 0 16px rgba(0,0,145,.42));
+}
+/* 楼体铭牌 */
+.tag{opacity:0;transform:translateY(5px);transition:opacity .28s,transform .28s;pointer-events:none}
+.tag.on{opacity:1;transform:none}
+.tag rect{fill:rgba(26,26,24,.85)}
+.tag text{fill:#f4f3ef;font-family:var(--mono);font-size:19px;letter-spacing:.06em}
+.tag text.t2{fill:rgba(244,243,239,.72);font-size:15px}
+
+.stage__hint{
+  position:absolute;left:14px;bottom:14px;
+  font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--sub);
+  background:rgba(244,243,239,.94);border:1px solid rgba(26,26,24,.14);border-radius:2px;padding:3px 11px;
+}
+.stage__hint b{color:var(--accent);font-weight:700}
+
+/* toast → 分区信息卡 */
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);
+  font-family:var(--mono);font-size:12.5px;letter-spacing:.05em;
+  color:#f4f3ef;background:#1a1a18;border-radius:4px;padding:12px 24px 13px;
+  opacity:0;pointer-events:none;transition:.3s;z-index:50;
+  box-shadow:0 14px 34px rgba(26,26,24,.28);
+  max-width:min(760px,88vw);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast b{font-size:15px;letter-spacing:.08em;margin-right:10px}
+.toast i{font-style:normal;font-size:11.5px;color:#d8c9a3;border:1px solid rgba(216,201,163,.45);border-radius:2px;padding:1px 8px;vertical-align:1px}
+.toast span{display:block;margin-top:5px;font-size:12px;line-height:1.9;letter-spacing:.03em;color:rgba(244,243,239,.68)}
+
+/* 调试模式：?debug=1 常显热区轮廓用于校准 */
+body.debug .bld{stroke:#e0301e;stroke-width:2;fill:rgba(224,48,30,.06)}
+body.debug .tag{opacity:1;transform:none}
+
+@media (max-width:760px){
+  body{overflow:auto}
+  .stage-area{height:auto}
+  .stage{width:100%}
+  .topbar__label{display:none}
+  .stage__hint{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="back" href="../sigma.html"><i>←</i> 返回 SIGMA</a>
+  <div class="topbar__label"><b>BYOSOFT</b></div>
+</nav>
+
+<!-- ===== 全屏舞台：俯视图 + SVG 楼体热区 ===== -->
+<div class="stage-area">
+  <div class="stage" id="stage">
+    <img src="campus.png" alt="科兴科学园 建筑俯视图">
+    <svg id="hot" viewBox="0 0 1536 1024" aria-label="楼体导览热区"></svg>
+    <div class="stage__hint"><b>悬停</b> 高亮分区 · <b>点击</b> 进入分区</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 五座建筑：points 为 1536×1024 坐标系中的轮廓；href 配置后点击即跳转；center/verb/depts 为组织架构 ===== */
+const BUILDINGS = [
+  { no:'D', name:'D区', center:'行政中心', verb:'支撑', href:'',
+    depts:['人力资源部','财务部','法务与合规部','行政部','IT与信息安全部'],   /* 西侧主塔 */
+    pts:'182,150 240,80 290,30 322,14 345,30 368,12 400,30 455,45 520,110 582,185 585,700 560,765 522,812 300,820 213,822 180,770 162,540 156,330',
+    tag:[330,430] },
+  { no:'C', name:'C区', center:'运营中心', verb:'触达', href:'',
+    depts:['市场与用户研究部','市场营销部','市场发行部','运营部','客服与用户支持部','公关部'],   /* 中部写字楼 */
+    pts:'498,597 535,505 735,496 795,558 985,575 995,918 845,926 590,932 495,909',
+    tag:[745,745] },
+  { no:'A', name:'A区', center:'创意中心', verb:'探索', href:'',
+    depts:['独立工作室','新玩法实验室','IP 孵化组','外部合作项目组'],   /* 东北 L 形楼（含东侧配楼翼） */
+    pts:'698,273 837,233 1047,222 1105,245 1180,268 1246,325 1262,420 1245,484 1150,500 1050,498 993,447 900,470 780,490 655,455 668,360',
+    tag:[915,355] },
+  { no:'B', name:'B区', center:'研发中心', verb:'创造', href:'tapd.html',
+    depts:['策划部','美术部','研发部','测试部','项目管理部'],   /* 东南 L 形楼 */
+    pts:'1098,597 1150,545 1210,490 1280,468 1347,450 1420,478 1484,518 1482,660 1478,810 1400,870 1323,920 1255,868 1195,808 1150,760 1120,710',
+    tag:[1280,672] },
+  { no:'E', name:'大夫第', center:'战略中心', verb:'决断', href:'',
+    depts:['CEO / 总裁办公室','战略规划部','制作人委员会','公司编年史与品牌文化组'],   /* 中心古建筑 */
+    pts:'740,487 790,458 838,447 892,440 930,458 949,475 952,510 941,549 900,565 855,578 810,575 773,566 752,528',
+    tag:[845,515] },
+];
+
+const svg = document.getElementById('hot');
+const NS = 'http://www.w3.org/2000/svg';
+const toast = document.getElementById('toast');
+let toastTimer = 0, activeNo = '';
+
+function showToast(title, verb, depts){
+  toast.innerHTML = `<b>${title}</b>` + (verb ? `<i>${verb}</i>` : '') +
+    (depts && depts.length ? `<span>${depts.join(' · ')}</span>` : '');
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+}
+function hideToast(){
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toast.classList.remove('show'), 240);
+}
+
+/* 渲染热区多边形 + 铭牌 */
+BUILDINGS.forEach(b=>{
+  const poly = document.createElementNS(NS,'polygon');
+  poly.setAttribute('points', b.pts);
+  poly.setAttribute('class','bld');
+  poly.dataset.no = b.no;
+  svg.appendChild(poly);
+
+  const g = document.createElementNS(NS,'g');
+  g.setAttribute('class','tag');
+  g.dataset.no = b.no;
+  const [cx,cy] = b.tag;
+  const two = !!b.center;   /* 有中心信息时标签双行：区域名 + 中心名 */
+  const w = Math.max(116, Math.max(b.name.length, (b.center||'').length) * 21 + 34);
+  const top = two ? cy - 28 : cy - 19;
+  const h = two ? 56 : 38;
+  g.innerHTML =
+    `<rect x="${cx - w/2}" y="${top}" width="${w}" height="${h}" rx="3"></rect>` +
+    `<text x="${cx - w/2 + 14}" y="${two ? cy - 3 : cy + 7}">${b.name}</text>` +
+    (two ? `<text class="t2" x="${cx - w/2 + 14}" y="${cy + 18}">${b.center}</text>` : '');
+  svg.appendChild(g);
+
+  poly.addEventListener('mouseenter', ()=>{ setActive(b.no); showToast(`${b.name} · ${b.center}`, b.verb, b.depts); });
+  poly.addEventListener('click', ()=>goto(b.no));
+});
+document.getElementById('stage').addEventListener('mouseleave', ()=>{ setActive(''); hideToast(); });
+
+function setActive(no){
+  if(activeNo === no) return;
+  activeNo = no;
+  svg.querySelectorAll('.bld').forEach(el=>el.classList.toggle('on', el.dataset.no === no));
+  svg.querySelectorAll('.tag').forEach(el=>el.classList.toggle('on', el.dataset.no === no));
+}
+
+/* 点击跳转：href 已配置直接跳，否则提示建设中 */
+function goto(no){
+  const b = BUILDINGS.find(x=>x.no === no);
+  if(!b) return;
+  if(b.href){ location.href = b.href; }
+  else{ showToast(`${b.name} · ${b.center} — 分区页建设中`, b.verb, b.depts); }
+}
+
+/* 调试模式：?debug=1 常显轮廓便于校准 */
+if(location.search.includes('debug')) document.body.classList.add('debug');
+</script>
+
+</body>
+</html>

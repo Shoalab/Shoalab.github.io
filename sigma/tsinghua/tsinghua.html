@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>清华科创公司 · 事业群总览</title>
+<style>
+:root{
+  --wall:#d7d5d0;            /* 参考图灰色墙面 */
+  --navy:#1d3f77;            /* 藏青卡 */
+  --navy-deep:#16305c;
+  --cyan:#35a8dc;            /* 青蓝卡 */
+  --cyan-deep:#0f4f79;
+  --paper:#f7f6f1;           /* 米白卡 */
+  --serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--wall);
+  color:var(--navy-deep);
+  font-family:var(--sans);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+/* ===== 顶部导航 ===== */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:30;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 26px;pointer-events:none;
+}
+.topbar a{
+  pointer-events:auto;text-decoration:none;
+  font:600 12.5px/1 var(--mono);letter-spacing:.08em;
+  color:var(--navy-deep);background:rgba(247,246,241,.9);
+  border:1px solid rgba(29,63,119,.25);border-radius:20px;
+  padding:9px 18px 9px 14px;transition:.25s;
+}
+.topbar a:hover{background:var(--navy);color:#fff;transform:translateX(-2px)}
+.topbar a i{font-style:normal;margin-right:6px}
+.topbar__label{
+  font:500 11.5px/1.5 var(--mono);letter-spacing:.1em;
+  color:rgba(22,48,92,.55);text-align:right;
+}
+.topbar__label b{color:var(--navy-deep)}
+@media (max-width:760px){.topbar__label{display:none}}
+
+/* ===== 首屏标题区 ===== */
+.hero{max-width:1120px;margin:0 auto;padding:118px 32px 34px}
+.hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.hero .chips span{
+  font:500 11px/1 var(--mono);letter-spacing:.14em;
+  color:var(--navy);border:1px solid rgba(29,63,119,.4);
+  background:rgba(247,246,241,.65);border-radius:2px;padding:5px 10px;
+}
+.hero h1{
+  font:700 clamp(34px,5.2vw,58px)/1.15 var(--serif);
+  letter-spacing:.06em;color:var(--navy-deep);
+}
+.hero h1 small{
+  display:block;margin-top:14px;
+  font:600 clamp(13px,1.6vw,16px)/1.6 var(--mono);
+  letter-spacing:.32em;color:rgba(22,48,92,.6);
+}
+.hero p{
+  margin-top:20px;max-width:620px;
+  font:400 15px/2 var(--sans);color:rgba(22,48,92,.78);
+}
+.hero .rule{
+  margin-top:30px;height:1px;
+  background:linear-gradient(90deg,var(--navy) 0 120px,rgba(29,63,119,.18) 120px);
+}
+
+/* ===== 卡墙 ===== */
+.deck{
+  max-width:1120px;margin:0 auto;
+  padding:38px 32px 90px;
+  display:grid;grid-template-columns:repeat(2,1fr);gap:34px 40px;
+}
+@media (max-width:860px){.deck{grid-template-columns:1fr}}
+
+/* --- 收藏卡：信用卡比例 1.586 --- */
+.card{
+  position:relative;aspect-ratio:600/378;
+  border-radius:16px;overflow:hidden;
+  padding:26px 28px;
+  display:flex;flex-direction:column;
+  box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 10px 24px rgba(22,48,92,.14);
+  transition:transform .38s cubic-bezier(.2,.8,.25,1),box-shadow .38s;
+  cursor:default;
+}
+.card:hover{
+  transform:translateY(-16px) rotate(-2.4deg);
+  box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 34px 60px rgba(22,48,92,.30);
+  z-index:2;
+}
+/* 三种配色（藏青 / 青蓝 / 米白，参考图循环） */
+.card.cA{background:var(--navy);color:#eef3fb}
+.card.cB{background:var(--cyan);color:#0e3a63}
+.card.cC{background:var(--paper);color:var(--navy-deep);border:1px solid rgba(29,63,119,.22)}
+/* 细线稿插画铺满卡面 */
+.card .art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.card.cA .art{stroke:#bcd4f6;opacity:.95}
+.card.cB .art{stroke:#0f4f79;opacity:.9}
+.card.cC .art{stroke:#1d3f77;opacity:.85}
+/* 左缘竖排联名小字（参考图 CISCO × PAVELKA） */
+.card .edge{
+  position:absolute;left:10px;top:50%;
+  transform:translateY(-50%);
+  writing-mode:vertical-rl;
+  font:600 9.5px/1 var(--mono);letter-spacing:.3em;opacity:.62;
+}
+.card.cA .edge{color:#cfe0fa}
+.card.cB .edge{color:#0b3a5c}
+.card.cC .edge{color:rgba(29,63,119,.7)}
+/* 卡面文字层 */
+.card header{position:relative;z-index:1}
+.card header i{
+  font:600 10.5px/1 var(--mono);letter-spacing:.22em;font-style:normal;opacity:.72;
+}
+.card header b{
+  display:block;margin-top:10px;
+  font:700 clamp(19px,2vw,24px)/1.3 var(--serif);letter-spacing:.1em;
+}
+.card header em{
+  display:block;margin-top:6px;
+  font:600 10px/1.4 var(--mono);letter-spacing:.26em;font-style:normal;opacity:.66;
+}
+.card p{
+  position:relative;z-index:1;margin-top:auto;max-width:78%;
+  font:400 12.5px/1.9 var(--sans);opacity:.88;
+}
+.card footer{
+  position:relative;z-index:1;margin-top:14px;
+  display:flex;align-items:baseline;justify-content:flex-end;gap:10px;
+}
+.card footer span{font:700 15px/1 var(--serif);letter-spacing:.2em}
+.card footer b{font:600 10px/1 var(--mono);letter-spacing:.18em;opacity:.7}
+/* 入场：卡片依次落到墙面 */
+.card{opacity:0;transform:translateY(46px)}
+.card.in{opacity:1;transform:none;transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.25,1),box-shadow .38s}
+.card.in:hover{transform:translateY(-16px) rotate(-2.4deg)}
+@media (prefers-reduced-motion:reduce){
+  .card,.card.in{opacity:1;transform:none;transition:none}
+  .card:hover{transform:none}
+}
+
+/* ===== 页脚 ===== */
+.foot{
+  max-width:1120px;margin:0 auto;padding:0 32px 46px;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font:500 11px/1.8 var(--mono);letter-spacing:.12em;color:rgba(22,48,92,.5);
+}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <a href="../sigma.html"><i>←</i> 返回 SIGMA</a>
+  <div class="topbar__label"><b>清华科创公司</b></div>
+</nav>
+
+<!-- ===== 首屏 ===== -->
+<header class="hero">
+  <div class="chips"><span>金融服务</span><span>投融资顾问</span><span>科创服务</span></div>
+  <h1>清华科创公司<small>BUSINESS GROUPS · 事业群总览</small></h1>
+  <p>以投融资顾问为核心，六大事业群覆盖「研究 — 融资 — 并购 — 关系 — 孵化 — 路演」全链条，为科创企业提供资本对接与成长赋能支持。</p>
+  <div class="rule"></div>
+</header>
+
+<!-- ===== 卡墙：六个事业群 = 六张联名卡 ===== -->
+<main class="deck" id="deck">
+
+  <!-- BG·01 投融资顾问 -->
+  <article class="card cA">
+    <svg class="art" viewBox="0 0 600 378" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 300 H560" stroke-dasharray="3 6"/>
+      <path d="M70 300 V210 L120 178 L170 210 V300"/>
+      <path d="M120 178 V140 M104 162 h32 M108 148 h24"/>
+      <path d="M420 300 V196 h70 v104 M420 232 h70 M420 266 h70"/>
+      <path d="M212 300 V240 l60 -30 60 30 v60 M272 210 v-36"/>
+      <path d="M40 96 C150 60 300 128 560 70" stroke-dasharray="6 5"/>
+      <path d="M531 60 l29 10 -18 24" />
+    </svg>
+    <span class="edge">清华科创 × TSINGHUA.FA</span>
+    <header><i>BG·01</i><b>投融资顾问事业群</b><em>FA ADVISORY GROUP</em></header>
+    <p>全周期融资顾问：从天使轮到 IPO 的融资策略、机构匹配与交易执行。</p>
+    <footer><span>清华科创</span><b>TSINGHUA.FA</b></footer>
+  </article>
+
+  <!-- BG·02 行业研究 -->
+  <article class="card cB">
+    <svg class="art" viewBox="0 0 600 378" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 300 H560" stroke-dasharray="3 6"/>
+      <path d="M96 300 V150 l40 -28 40 28 v150 M116 190 h40 M116 226 h40 M116 262 h40"/>
+      <circle cx="452" cy="196" r="46"/>
+      <path d="M485 229 l44 44"/>
+      <path d="M430 210 v-18 M452 210 v-34 M474 210 v-26" stroke-dasharray="2 4"/>
+      <path d="M205 300 V220 h50 v80 M275 300 V190 h50 v110"/>
+    </svg>
+    <span class="edge">清华科创 × TSINGHUA.FA</span>
+    <header><i>BG·02</i><b>行业研究事业群</b><em>RESEARCH GROUP</em></header>
+    <p>赛道研究与估值体系：硬科技、医疗健康、消费等垂直领域产业图谱。</p>
+    <footer><span>清华科创</span><b>TSINGHUA.FA</b></footer>
+  </article>
+
+  <!-- BG·03 并购与结构化融资 -->
+  <article class="card cC">
+    <svg class="art" viewBox="0 0 600 378" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 300 H560" stroke-dasharray="3 6"/>
+      <path d="M92 300 V170 h74 v130 M92 206 h74 M92 242 h74 M110 170 v-26 h38 v26"/>
+      <path d="M434 300 V170 h74 v130 M434 206 h74 M434 242 h74 M452 170 v-26 h38 v26"/>
+      <path d="M206 235 h64 m0 0 l-16 -14 m16 14 l-16 14"/>
+      <path d="M394 265 h-64 m0 0 l16 -14 m-16 14 l16 14"/>
+    </svg>
+    <span class="edge">清华科创 × TSINGHUA.FA</span>
+    <header><i>BG·03</i><b>并购与结构化融资事业群</b><em>M&amp;A / STRUCTURED FINANCE</em></header>
+    <p>并购重组、结构化融资与跨境交易安排，设计多方共赢的交易结构。</p>
+    <footer><span>清华科创</span><b>TSINGHUA.FA</b></footer>
+  </article>
+
+  <!-- BG·04 投资者关系 -->
+  <article class="card cB">
+    <svg class="art" viewBox="0 0 600 378" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 300 H560" stroke-dasharray="3 6"/>
+      <circle cx="300" cy="170" r="64"/>
+      <ellipse cx="300" cy="170" rx="120" ry="42" stroke-dasharray="5 6"/>
+      <ellipse cx="300" cy="170" rx="120" ry="42" transform="rotate(58 300 170)" stroke-dasharray="5 6"/>
+      <circle cx="180" cy="170" r="7"/><circle cx="420" cy="170" r="7"/>
+      <circle cx="238" cy="132" r="5"/><circle cx="362" cy="208" r="5"/>
+      <path d="M300 106 v-24 m0 0 l-12 14 m12 -14 l12 14"/>
+      <path d="M120 300 V240 h56 v60 M424 300 V252 h56 v48"/>
+    </svg>
+    <span class="edge">清华科创 × TSINGHUA.FA</span>
+    <header><i>BG·04</i><b>投资者关系事业群</b><em>INVESTOR RELATIONS</em></header>
+    <p>机构网络与投资人关系管理，连接一级市场资金与优质科创资产。</p>
+    <footer><span>清华科创</span><b>TSINGHUA.FA</b></footer>
+  </article>
+
+  <!-- BG·05 孵化与加速 -->
+  <article class="card cC">
+    <svg class="art" viewBox="0 0 600 378" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 300 H560" stroke-dasharray="3 6"/>
+      <path d="M262 128 h76 M274 128 v44 l-44 84 a20 20 0 0 0 18 30 h104 a20 20 0 0 0 18 -30 l-44 -84 v-44"/>
+      <path d="M256 244 h88" stroke-dasharray="3 5"/>
+      <path d="M300 244 v-30 m0 0 c-2 -16 -14 -22 -26 -22 2 16 12 22 26 22 m0 0 c2 -20 12 -28 28 -30 -2 18 -12 28 -28 30"/>
+      <circle cx="300" cy="196" r="5" stroke-dasharray="2 3"/>
+      <path d="M452 300 V210 h52 v90 M478 210 v-30 m0 0 c-6 -12 -18 -14 -26 -12 4 12 14 14 26 12 m0 0 c4 -10 14 -14 24 -14 -4 12 -14 16 -24 14"/>
+      <path d="M96 300 V246 h50 v54"/>
+    </svg>
+    <span class="edge">清华科创 × TSINGHUA.FA</span>
+    <header><i>BG·05</i><b>孵化与加速事业群</b><em>INCUBATION &amp; ACCELERATION</em></header>
+    <p>早期项目孵化、创业营与产业资源对接，陪伴科研团队走向商业化。</p>
+    <footer><span>清华科创</span><b>TSINGHUA.FA</b></footer>
+  </article>
+
+  <!-- BG·06 品牌与路演 -->
+  <article class="card cA">
+    <svg class="art" viewBox="0 0 600 378" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 300 H560" stroke-dasharray="3 6"/>
+      <circle cx="452" cy="188" r="62"/>
+      <circle cx="452" cy="126" r="9"/><circle cx="506" cy="156" r="9"/>
+      <circle cx="506" cy="220" r="9"/><circle cx="452" cy="250" r="9"/>
+      <circle cx="398" cy="220" r="9"/><circle cx="398" cy="156" r="9"/>
+      <path d="M452 188 L452 126 M452 188 L506 156 M452 188 L506 220 M452 188 L452 250 M452 188 L398 220 M452 188 L398 156" stroke-dasharray="2 5"/>
+      <path d="M452 250 v50"/>
+      <path d="M120 300 V186 h96 v114 M120 186 l48 -34 48 34"/>
+      <path d="M148 232 h40 M148 260 h40" stroke-dasharray="3 4"/>
+    </svg>
+    <span class="edge">清华科创 × TSINGHUA.FA</span>
+    <header><i>BG·06</i><b>品牌与路演事业群</b><em>BRAND &amp; ROADSHOW</em></header>
+    <p>品牌活动、年度峰会与项目路演统筹，让好项目被更多资金看见。</p>
+    <footer><span>清华科创</span><b>TSINGHUA.FA</b></footer>
+  </article>
+
+</main>
+
+<footer class="foot">
+  <span>© 2026 清华科创公司 · 虚构企业 · SIGMA 档案 03</span>
+  <span>TSINGHUA.FA · BUSINESS GROUPS OVERVIEW</span>
+</footer>
+
+<script>
+/* 卡片入场：滚动到视口后按序落卡 */
+const cards=[...document.querySelectorAll('.card')];
+if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{
+      if(e.isIntersecting){
+        const i=cards.indexOf(e.target);
+        e.target.style.transitionDelay=(i%2)*0.12+'s';
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  },{threshold:.18});
+  cards.forEach(c=>io.observe(c));
+}else{
+  cards.forEach(c=>c.classList.add('in'));
+}
+</script>
+
+</body>
+</html>

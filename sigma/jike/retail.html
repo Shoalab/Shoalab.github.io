@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>零售中心 · 今日营业 | Jike.HUB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --garden:#85bd63; --garden-d:#5f9a44;
+  --wall-l:#cfe3c2; --wall-r:#f4e9c8; --wood:#dca75a; --wood-d:#8a5a33;
+  --navy:#2a3550; --navy-d:#1d2740; --navy-t:#cfe6d8;
+  --cream:#f6eed8; --cream-d:#e7d9b8; --ink:#43382a; --ink-2:#6e5a3e;
+  --frame:#6e4f2a; --gold:#e8a63c; --red:#d64545; --pink:#ff6ea8; --mint:#8fd6b4;
+  --px:'Press Start 2P',monospace; --zh:'ZCOOL QingKe HuangYou','Noto Sans SC',sans-serif;
+  --sans:'Noto Sans SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--garden);min-height:100vh;overflow-x:hidden}
+::selection{background:var(--gold);color:#3a2a10}
+a{text-decoration:none;color:inherit}
+
+/* 顶部 */
+.topbar{display:flex;align-items:center;gap:14px;padding:18px 28px;position:relative;z-index:6}
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--zh);font-size:15px;color:var(--cream);
+  background:var(--navy);border:3px solid #10141f;border-radius:10px;padding:8px 16px;
+  box-shadow:0 4px 0 rgba(0,0,0,.3);transition:.15s}
+.back:hover{translate:0 -2px;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.topbar .en{margin-left:auto;font-family:var(--px);font-size:10px;color:#2f4a22;letter-spacing:.08em;
+  background:var(--cream);border:3px solid #10141f;border-radius:10px;padding:8px 14px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+
+.hero{max-width:1120px;margin:0 auto;padding:4px 26px 0;text-align:center}
+.hero h1{font-family:var(--zh);font-weight:400;font-size:clamp(30px,4.4vw,50px);color:#fff8e0;
+  text-shadow:3px 3px 0 #4a3a1a,6px 6px 0 rgba(0,0,0,.18);letter-spacing:.04em}
+.hero .desc{margin-top:10px;font-size:13.5px;color:#2f4a22;font-weight:500;line-height:1.9}
+.hero .desc b{background:var(--cream);border-radius:6px;padding:1px 7px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+
+/* ===== 主区 ===== */
+.game{max-width:1120px;margin:18px auto 40px;padding:0 22px;display:grid;grid-template-columns:1fr 236px;gap:16px;align-items:stretch}
+@media (max-width:980px){.game{grid-template-columns:1fr}}
+
+/* 店面舞台 */
+.stage{position:relative;border:4px solid #4a3a1a;border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#8fc56a 0%,var(--garden) 42%,var(--garden-d) 100%);
+  box-shadow:0 10px 0 rgba(0,0,0,.22), inset 0 0 0 3px rgba(255,255,255,.14)}
+.stage svg.room{display:block;width:100%;height:auto}
+/* 遮罩：夜色到点自动变暗由 JS 控制（保留简单，不加） */
+
+/* HUD 药丸 */
+.hudp{position:absolute;top:12px;left:12px;z-index:5;display:flex;flex-direction:column;gap:8px}
+.hudp .pill{display:inline-flex;align-items:center;gap:8px;background:var(--navy);border:3px solid #10141f;
+  border-radius:11px;padding:8px 13px;box-shadow:0 4px 0 rgba(0,0,0,.3);width:max-content}
+.hudp .pill .lb{font-family:var(--px);font-size:8px;color:var(--mint);letter-spacing:.06em}
+.hudp .pill .num{font-family:var(--px);font-size:13px;color:#fff6da;text-shadow:2px 2px 0 rgba(0,0,0,.4)}
+.hudp .pill .num i{font-style:normal;color:var(--gold)}
+.tbar{position:absolute;left:10px;right:10px;bottom:3px;height:4px;border-radius:99px;background:rgba(0,0,0,.45);overflow:hidden}
+.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ffd977);transition:width .3s linear}
+.mini{background:var(--navy);border:3px solid #10141f;border-radius:11px;padding:8px 12px;box-shadow:0 4px 0 rgba(0,0,0,.3);
+  font-family:var(--px);font-size:8px;color:var(--navy-t);display:flex;gap:12px}
+.mini b{color:#ffd977}.mini s{text-decoration:none;color:#ff9c8a}
+
+/* 24h OPEN 霓虹 */
+.neon{position:absolute;left:76.5%;top:31%;z-index:4;transform:skewY(16deg);text-align:center;
+  background:#141a26;border:3px solid #0b0e15;border-radius:6px;padding:7px 12px 8px;
+  box-shadow:0 0 18px rgba(255,110,168,.45),0 4px 0 rgba(0,0,0,.35)}
+.neon b{display:block;font-family:var(--px);font-size:12px;color:var(--pink);text-shadow:0 0 8px rgba(255,110,168,.9)}
+.neon span{display:block;font-family:var(--px);font-size:8px;color:#ffd977;text-shadow:0 0 7px rgba(255,217,119,.8);margin-top:4px;letter-spacing:.1em}
+
+/* 货架热区 */
+.hot{position:absolute;transform:translate(-50%,-50%);z-index:5;width:88px;height:74px;cursor:pointer;
+  border:3px dashed transparent;border-radius:12px;transition:.15s}
+.hot:hover{border-color:rgba(255,246,218,.75);background:rgba(255,246,218,.08)}
+.hot .spill{position:absolute;left:50%;top:-34px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;
+  background:var(--navy);border:3px solid #10141f;border-radius:9px;padding:5px 9px;box-shadow:0 3px 0 rgba(0,0,0,.3);white-space:nowrap}
+.hot .spill i{width:9px;height:9px;border-radius:3px;background:var(--gc,#888);box-shadow:inset -2px -2px 0 rgba(0,0,0,.25)}
+.hot .spill b{font-family:var(--px);font-size:11px;color:#fff6da}
+.hot .spill s{text-decoration:none;font-family:var(--px);font-size:7px;color:var(--mint)}
+.hot .nm{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-family:var(--zh);font-size:13px;
+  color:#fff8e0;text-shadow:2px 2px 0 rgba(0,0,0,.35);white-space:nowrap}
+.hot .cost{position:absolute;left:50%;bottom:-42px;transform:translateX(-50%);font-family:var(--px);font-size:7px;
+  color:#ffefb0;text-shadow:1px 1px 0 rgba(0,0,0,.4);opacity:0;transition:.15s;white-space:nowrap}
+.hot:hover .cost{opacity:1}
+.hot.empty .spill b{color:#ff9c8a}
+.hot.dim{opacity:.55}
+.hot .pl{position:absolute;left:50%;top:-58px;transform:translateX(-50%);font-family:var(--px);font-size:10px;
+  color:#8fe08a;text-shadow:2px 2px 0 rgba(0,0,0,.4);opacity:0;pointer-events:none;z-index:6}
+.hot .pl.show{animation:riseFade .7s ease}
+@keyframes riseFade{0%{opacity:0;translate:0 8px}25%{opacity:1}100%{opacity:0;translate:0 -12px}}
+
+/* 顾客气泡 */
+.bubble{position:absolute;z-index:5;transform:translate(-50%,-100%);background:var(--cream);border:3px solid #10141f;
+  border-radius:10px;padding:5px 9px;font-family:var(--zh);font-size:12.5px;color:var(--ink);white-space:nowrap;
+  box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.bubble::after{content:'';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);
+  border:5px solid transparent;border-top:6px solid #10141f}
+.bubble.pop{animation:pop 2.6s ease infinite}
+@keyframes pop{0%,100%{transform:translate(-50%,-100%) scale(1)}8%{transform:translate(-50%,-103%) scale(1.06)}16%{transform:translate(-50%,-100%)}}
+
+/* 场景小动画：檐下灯串 / 咖啡蒸汽 / 顾客呼吸 */
+.sl-g{animation:glowPulse 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes glowPulse{0%,100%{opacity:.3}50%{opacity:.85}}
+.steam{animation:steamUp 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.steam.s2{animation-delay:.9s}.steam.s3{animation-delay:1.7s}
+@keyframes steamUp{0%{opacity:0;transform:translateY(6px)}30%{opacity:.8}100%{opacity:0;transform:translateY(-14px)}}
+.cust{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.cust.c2{animation-delay:1.3s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){
+  .sl-g{animation:none;opacity:.45}
+  .steam,.cust{animation:none}
+}
+
+/* ===== 订单小票列 ===== */
+.tickets{display:flex;flex-direction:column;gap:11px;min-height:420px}
+.tickets h3{font-family:var(--zh);font-weight:400;font-size:17px;color:#fff8e0;text-shadow:2px 2px 0 #4a3a1a;
+  letter-spacing:.06em;text-align:center;margin-bottom:1px}
+.tflow{flex:1;display:flex;flex-direction:column;gap:11px;overflow-y:auto;padding:4px 4px 8px;scrollbar-width:thin}
+.tflow::-webkit-scrollbar{width:8px}
+.tflow::-webkit-scrollbar-thumb{background:#4a3a1a;border-radius:99px}
+.q-empty{border:3px dashed rgba(255,248,224,.5);border-radius:10px;padding:22px 10px;text-align:center;
+  font-family:var(--px);font-size:8px;color:#2f4a22;line-height:2;background:rgba(246,238,216,.25)}
+
+.ticket{position:relative;background:var(--cream);border:3px solid #10141f;border-radius:8px;padding:10px 12px 14px;
+  cursor:pointer;transition:.18s;box-shadow:0 4px 0 rgba(0,0,0,.28);animation:tkIn .35s cubic-bezier(.2,.8,.3,1.15)}
+.ticket:nth-child(odd){rotate:-.7deg}
+.ticket:nth-child(even){rotate:.6deg}
+@keyframes tkIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.ticket:hover{translate:0 -2px;box-shadow:0 6px 0 rgba(0,0,0,.28)}
+.ticket .tid{font-family:var(--px);font-size:7px;color:var(--ink-2);letter-spacing:.06em}
+.ticket .trow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.ticket .it{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;color:var(--ink);
+  background:#fff9ea;border:2px solid #d9c8a4;border-radius:6px;padding:3px 7px}
+.ticket .it i{width:8px;height:8px;border-radius:3px;background:var(--gc)}
+.ticket .it em{font-style:normal;font-family:var(--px);font-size:7px;color:var(--ink-2)}
+.ticket .pay{position:absolute;right:11px;top:9px;font-family:var(--px);font-size:11px;color:#b06f1e;text-shadow:1px 1px 0 rgba(0,0,0,.12)}
+.ticket .tpat{position:absolute;left:0;bottom:0;height:5px;background:var(--gold);transition:width .25s linear;border-radius:0 99px 99px 0}
+.ticket.low{border-color:var(--red)}
+.ticket.low .tpat{background:var(--red)}
+.ticket.packing{cursor:default;border-color:var(--gold)}
+.ticket.packing::after{content:'拣货中';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);
+  font-family:var(--zh);font-size:20px;color:var(--gold);border:3px solid var(--gold);border-radius:8px;padding:2px 10px;
+  background:rgba(255,249,234,.85);animation:stampIn .3s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes stampIn{from{transform:translate(-50%,-50%) rotate(-12deg) scale(1.7);opacity:0}to{transform:translate(-50%,-50%) rotate(-12deg) scale(1);opacity:1}}
+.ticket.packing .tk-dim{position:absolute;inset:0;background:rgba(246,238,216,.55);border-radius:4px}
+.ticket.riding{animation:tkOut .6s cubic-bezier(.5,.05,.65,1) forwards}
+@keyframes tkOut{to{opacity:0;transform:translateX(130%) rotate(3deg)}}
+.ticket.miss{animation:tkMiss .5s ease forwards;filter:grayscale(1)}
+.ticket.miss::after{content:'已流失';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);
+  font-family:var(--zh);font-size:20px;color:var(--red);border:3px solid var(--red);border-radius:8px;padding:2px 10px;
+  background:rgba(246,238,216,.9)}
+@keyframes tkMiss{to{opacity:0;transform:translateY(-16px) scale(.95)}}
+.ticket.deny{animation:deny .35s ease}
+@keyframes deny{20%{translate:-7px 0}45%{translate:6px 0}70%{translate:-4px 0}100%{translate:0 0}}
+
+/* 提示行 */
+.hintline{max-width:1120px;margin:-26px auto 44px;padding:0 26px;text-align:center;font-family:var(--zh);
+  font-size:15px;color:#2f4a22;letter-spacing:.05em}
+.hintline b{background:var(--cream);border-radius:6px;padding:1px 8px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+
+/* ===== 像素面板 ===== */
+.overlay{position:fixed;inset:0;z-index:40;background:rgba(30,42,20,.72);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:22px;opacity:0;pointer-events:none;transition:.3s}
+.overlay.show{opacity:1;pointer-events:auto}
+.panel{width:min(470px,100%);background:var(--cream);border:4px solid #10141f;border-radius:12px;padding:28px 28px 24px;
+  text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.35);transform:translateY(16px);transition:.3s}
+.overlay.show .panel{transform:none}
+.panel .pk{display:inline-block;font-family:var(--px);font-size:9px;color:var(--navy-t);background:var(--navy);
+  border:3px solid #10141f;border-radius:8px;padding:6px 12px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.panel h2{font-family:var(--zh);font-weight:400;font-size:27px;color:var(--ink);margin:14px 0 12px}
+.panel .rules{text-align:left;margin-bottom:16px;padding:13px 16px;border:3px dashed #c9b488;border-radius:10px;background:#fdf7e6}
+.panel .rules p{font-size:13px;line-height:2.05;color:var(--ink-2)}
+.panel .rules b{color:var(--ink);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 16px}
+.stats .st{background:#fdf7e6;border:3px solid #10141f;border-radius:9px;padding:11px 6px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.stats .st b{display:block;font-family:var(--px);font-size:13px;color:#b06f1e}
+.stats .st span{font-family:var(--zh);font-size:12.5px;color:var(--ink-2)}
+.grade{font-family:var(--zh);font-size:52px;color:var(--gold);line-height:1;margin:8px 0 0;
+  text-shadow:3px 3px 0 #6e4f2a,6px 6px 0 rgba(0,0,0,.15)}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--zh);font-size:17px;color:#fff8e0;
+  background:var(--gold);border:3px solid #10141f;border-radius:10px;padding:10px 24px;cursor:pointer;transition:.15s;
+  box-shadow:0 5px 0 rgba(0,0,0,.3);text-shadow:1px 1px 0 rgba(0,0,0,.25)}
+.btn:hover{translate:0 -2px;box-shadow:0 7px 0 rgba(0,0,0,.3);filter:brightness(1.05)}
+.btn:active{translate:0 2px;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.btn.ghost{background:var(--navy);color:var(--navy-t);text-shadow:none}
+.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.endnote{font-family:var(--zh);font-size:15px;color:var(--ink-2);margin-bottom:18px}
+
+footer{padding:0 24px 40px;text-align:center;font-family:var(--px);font-size:8px;color:#2f4a22;letter-spacing:.1em;line-height:2}
+
+@media (max-width:980px){
+  .tickets{min-height:0}
+  .tflow{max-height:320px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="back" href="jike.html">← 返回零售中心</a>
+  <span class="en">RETAIL · SIM</span>
+</header>
+
+<section class="hero">
+  <h1>今日营业 · 街坊小店</h1>
+  <p class="desc">你是即零售店主——<b>点小票接单</b>拣货发货赚钱，<b>点货架补货</b>（¥2/件）。耐心条走光，订单就飞了。</p>
+</section>
+
+<div class="game">
+  <!-- 店面 -->
+  <div class="stage" id="stage">
+    <svg class="room" viewBox="0 -60 720 530" aria-label="像素风小店">
+      <defs>
+        <pattern id="chk" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="skewY(-26.57)">
+          <rect width="26" height="26" fill="#f3ecd2"/>
+          <rect width="13" height="13" fill="#d8e8c8"/><rect x="13" y="13" width="13" height="13" fill="#d8e8c8"/>
+        </pattern>
+        <clipPath id="floorClip">
+          <polygon points="360,120 660,270 360,420 60,270"/>
+        </clipPath>
+      </defs>
+
+      <!-- 店外花草 -->
+      <g>
+        <ellipse cx="46" cy="150" rx="52" ry="30" fill="#6aa850"/><ellipse cx="34" cy="128" rx="34" ry="22" fill="#7cb85e"/>
+        <ellipse cx="688" cy="120" rx="56" ry="30" fill="#6aa850"/><ellipse cx="700" cy="96" rx="36" ry="22" fill="#7cb85e"/>
+        <ellipse cx="676" cy="404" rx="60" ry="28" fill="#5f9a44"/><ellipse cx="694" cy="384" rx="34" ry="20" fill="#6aa850"/>
+        <rect x="20" y="150" width="14" height="26" fill="#8a5a33"/><rect x="686" y="120" width="14" height="26" fill="#8a5a33"/>
+      </g>
+
+      <!-- 屋顶 -->
+      <g stroke="#4a2f1a" stroke-width="2" stroke-linejoin="round">
+        <polygon points="60,160 360,10 334,-20 34,130" fill="#5f3c22"/>
+        <polygon points="360,10 660,160 686,130 386,-20" fill="#6e4426"/>
+        <polygon points="334,-20 386,-20 372,-36 348,-36" fill="#3d2716"/>
+      </g>
+
+      <!-- 檐下灯串 -->
+      <g stroke="#3d2716" stroke-width="2">
+        <line x1="69" y1="112.5" x2="69" y2="126.5"/><line x1="139" y1="77.5" x2="139" y2="91.5"/>
+        <line x1="209" y1="42.5" x2="209" y2="56.5"/><line x1="279" y1="7.5" x2="279" y2="21.5"/>
+        <line x1="431" y1="2.5" x2="431" y2="16.5"/><line x1="501" y1="37.5" x2="501" y2="51.5"/>
+        <line x1="571" y1="72.5" x2="571" y2="86.5"/><line x1="641" y1="107.5" x2="641" y2="121.5"/>
+      </g>
+      <g>
+        <circle class="sl-g" cx="69" cy="130" r="12" fill="#ffd977"/>
+        <circle cx="69" cy="128.5" r="5.5" fill="#ffefb0" stroke="#b06f1e" stroke-width="2"/>
+        <circle class="sl-g" cx="139" cy="94.5" r="12" fill="#ffd977" style="animation-delay:.3s"/>
+        <circle cx="139" cy="93" r="5.5" fill="#ffefb0" stroke="#b06f1e" stroke-width="2"/>
+        <circle class="sl-g" cx="209" cy="60" r="12" fill="#ffd977" style="animation-delay:.6s"/>
+        <circle cx="209" cy="58.5" r="5.5" fill="#ffefb0" stroke="#b06f1e" stroke-width="2"/>
+        <circle class="sl-g" cx="279" cy="25" r="12" fill="#ffd977" style="animation-delay:.9s"/>
+        <circle cx="279" cy="23.5" r="5.5" fill="#ffefb0" stroke="#b06f1e" stroke-width="2"/>
+        <circle class="sl-g" cx="431" cy="20" r="12" fill="#ffd977" style="animation-delay:.15s"/>
+        <circle cx="431" cy="18.5" r="5.5" fill="#ffefb0" stroke="#b06f1e" stroke-width="2"/>
+        <circle class="sl-g" cx="501" cy="55" r="12" fill="#ffd977" style="animation-delay:.45s"/>
+        <circle cx="501" cy="53.5" r="5.5" fill="#ffefb0" stroke="#b06f1e" stroke-width="2"/>
+        <circle class="sl-g" cx="571" cy="90" r="12" fill="#ffd977" style="animation-delay:.75s"/>
+        <circle cx="571" cy="88.5" r="5.5" fill="#ffefb0" stroke="#b06f1e" stroke-width="2"/>
+        <circle class="sl-g" cx="641" cy="125" r="12" fill="#ffd977" style="animation-delay:1.05s"/>
+        <circle cx="641" cy="123.5" r="5.5" fill="#ffefb0" stroke="#b06f1e" stroke-width="2"/>
+      </g>
+
+      <!-- 墙 -->
+      <polygon points="60,270 360,120 360,10 60,160" fill="#cfe3c2"/>
+      <polygon points="60,270 360,120 360,102 60,252" fill="#9dbb8e"/>
+      <polygon points="360,10 660,160 660,270 360,120" fill="#f4e9c8"/>
+      <polygon points="360,120 660,270 660,252 360,102" fill="#dccfa4"/>
+      <!-- 右墙木柱 -->
+      <g fill="#7a4a28">
+        <polygon points="420,40 431,45.5 431,235.5 420,230"/>
+        <polygon points="500,80 511,85.5 511,275.5 500,270"/>
+        <polygon points="580,120 591,125.5 591,315.5 580,310"/>
+      </g>
+      <!-- 左墙窗户（窗外有树） -->
+      <g>
+        <polygon points="76,242 146,207 146,149 76,184" fill="#8a5a34"/>
+        <polygon points="83,238 141,206 141,154 83,186" fill="#bfe3f2"/>
+        <circle cx="99" cy="218" r="10" fill="#5f9a44"/><circle cx="115" cy="210" r="12" fill="#4e8c3a"/><circle cx="129" cy="203" r="8" fill="#6aa850"/>
+        <rect x="109" y="172" width="5" height="50" fill="#8a5a34"/>
+      </g>
+      <!-- 右墙海报 -->
+      <g>
+        <polygon points="520,225 578,254 578,204 520,175" fill="#b06f1e"/>
+        <polygon points="525,222 573,246 573,202 525,178" fill="#f6eed8"/>
+        <polygon points="549,192 561,212 549,232 537,212" fill="#8fd6b4"/>
+        <line x1="533" y1="186" x2="557" y2="198" stroke="#b06f1e" stroke-width="3"/>
+        <line x1="533" y1="222" x2="565" y2="238" stroke="#b06f1e" stroke-width="3"/>
+      </g>
+
+      <!-- 地板 -->
+      <polygon points="360,120 660,270 360,420 60,270" fill="#dca75a"/>
+      <g clip-path="url(#floorClip)">
+        <g stroke="#c08c3e" stroke-width="3">
+          <line x1="120" y1="225" x2="600" y2="465"/><line x1="190" y1="190" x2="640" y2="415"/>
+          <line x1="260" y1="155" x2="660" y2="355"/><line x1="330" y1="120" x2="660" y2="285"/>
+        </g>
+      </g>
+      <!-- 后区格子地毯 -->
+      <polygon points="360,120 510,195 360,270 210,195" fill="url(#chk)" opacity=".92"/>
+      <polygon points="360,120 510,195 360,270 210,195" fill="none" stroke="#c9b488" stroke-width="3"/>
+      <!-- 门口地垫 -->
+      <polygon points="360,384 394,400 360,416 326,400" fill="#c9524a" stroke="#a03a34" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="348" y1="390" x2="378" y2="404" stroke="#f2d8a0" stroke-width="3" stroke-linecap="round"/>
+      <line x1="342" y1="396" x2="372" y2="410" stroke="#f2d8a0" stroke-width="3" stroke-linecap="round"/>
+      <!-- 地台厚度 -->
+      <polygon points="60,270 360,420 360,436 60,286" fill="#8a5a33"/>
+      <polygon points="360,420 660,270 660,286 360,436" fill="#6e4426"/>
+
+      <!-- 货架 S1/S2（左墙） -->
+      <g id="shelfG">
+        <polygon points="23,11.5 82,-18 82,-106 23,-76.5" fill="#2a3a57"/>
+        <polygon points="82,-18 59,-29.5 59,-117.5 82,-106" fill="#22304a"/>
+        <polygon points="23,-76.5 82,-106 59,-117.5 0,-88" fill="#3a4c6e"/>
+        <polygon points="23,-24 82,-53.5 82,-59.5 23,-30" fill="#1a2536"/>
+        <polygon points="23,-56 82,-85.5 82,-91.5 23,-62" fill="#1a2536"/>
+        <g>
+          <rect x="30" y="-38" width="11" height="11" rx="2" fill="#e2702e"/><rect x="45" y="-45" width="11" height="11" rx="2" fill="#7fb04e"/>
+          <rect x="60" y="-52" width="11" height="11" rx="2" fill="#e8b33c"/><rect x="30" y="-70" width="11" height="11" rx="2" fill="#d64545"/>
+          <rect x="45" y="-77" width="11" height="11" rx="2" fill="#f2ead8"/><rect x="60" y="-84" width="11" height="11" rx="2" fill="#e2702e"/>
+        </g>
+      </g>
+      <use href="#shelfG" transform="translate(150,225)"/>
+      <use href="#shelfG" transform="translate(246,177)"/>
+      <!-- 货架 S3/S4（右墙，镜像） -->
+      <use href="#shelfG" transform="translate(444,187) scale(-1,1)"/>
+      <use href="#shelfG" transform="translate(540,234) scale(-1,1)"/>
+
+      <!-- 收银台 -->
+      <g>
+        <polygon points="426,237 478,263 452,276 400,250" fill="#f3ecd2"/>
+        <polygon points="426,287 478,313 478,263 426,237" fill="#d9c39a"/>
+        <polygon points="478,313 452,326 452,276 478,263" fill="#c4ad84"/>
+        <polygon points="424,246 442,255 442,239 424,230" fill="#33415e"/>
+        <polygon points="424,230 442,239 450,235 432,226" fill="#4a5c82"/>
+        <rect x="429" y="234" width="6" height="5" fill="#8fd6b4" transform="skewY(26.57) translate(0,-152)"/>
+      </g>
+
+      <!-- 盆栽 -->
+      <g>
+        <polygon points="138,262 162,262 158,278 142,278" fill="#b06f1e"/>
+        <rect x="136" y="255" width="28" height="9" rx="2" fill="#c9822e"/>
+        <circle cx="150" cy="240" r="12" fill="#4e8c3a"/><circle cx="140" cy="248" r="8" fill="#5f9a44"/><circle cx="160" cy="246" r="8" fill="#6aa850"/>
+      </g>
+      <g>
+        <polygon points="588,276 612,276 608,292 592,292" fill="#b06f1e"/>
+        <rect x="586" y="269" width="28" height="9" rx="2" fill="#c9822e"/>
+        <circle cx="600" cy="254" r="12" fill="#4e8c3a"/><circle cx="590" cy="262" r="8" fill="#5f9a44"/><circle cx="610" cy="260" r="8" fill="#6aa850"/>
+      </g>
+
+      <!-- 桌子与顾客 -->
+      <g>
+        <g class="cust">
+          <circle cx="286" cy="322" r="17" fill="#f2e6c8"/><circle cx="276" cy="308" r="7" fill="#f2e6c8"/><circle cx="296" cy="308" r="7" fill="#f2e6c8"/>
+          <circle cx="281" cy="322" r="2.4" fill="#43382a"/><circle cx="291" cy="322" r="2.4" fill="#43382a"/>
+        </g>
+        <ellipse cx="300" cy="354" rx="27" ry="13" fill="#8a5a33"/><ellipse cx="300" cy="349" rx="27" ry="13" fill="#d9a862"/>
+        <rect x="294" y="336" width="13" height="11" rx="2" fill="#fdf7e6" stroke="#c9b488" stroke-width="2"/>
+        <circle class="steam s1" cx="298" cy="330" r="3" fill="#fdf7e6" stroke="#c9b488" stroke-width="1" opacity="0"/>
+        <circle class="steam s2" cx="303" cy="324" r="3.5" fill="#fdf7e6" stroke="#c9b488" stroke-width="1" opacity="0"/>
+        <circle class="steam s3" cx="299" cy="318" r="2.5" fill="#fdf7e6" stroke="#c9b488" stroke-width="1" opacity="0"/>
+      </g>
+      <g>
+        <g class="cust c2">
+          <circle cx="556" cy="272" r="17" fill="#e8d3b8"/><circle cx="546" cy="258" r="7" fill="#e8d3b8"/><circle cx="566" cy="258" r="7" fill="#e8d3b8"/>
+          <circle cx="551" cy="272" r="2.4" fill="#43382a"/><circle cx="561" cy="272" r="2.4" fill="#43382a"/>
+        </g>
+        <ellipse cx="570" cy="304" rx="27" ry="13" fill="#8a5a33"/><ellipse cx="570" cy="299" rx="27" ry="13" fill="#d9a862"/>
+      </g>
+    </svg>
+
+    <!-- 霓虹 -->
+    <div class="neon"><b>24h</b><span>OPEN</span></div>
+    <!-- HUD -->
+    <div class="hudp">
+      <span class="pill"><span class="lb">TIME</span><span class="num" id="hClock">01:30</span>
+        <span class="tbar"><i id="hTime"></i></span></span>
+      <span class="pill"><span class="lb">WALLET</span><span class="num"><i>¥</i><span id="hWallet">20</span></span></span>
+      <span class="pill"><span class="lb">DAY</span><span class="num" id="hDay">1</span></span>
+      <span class="mini"><span>OK <b id="hDone">0</b></span><span>MISS <s id="hMiss">0</s></span><span>CASH <b id="hCash">0</b></span></span>
+    </div>
+    <!-- 货架热区（JS 生成） -->
+    <!-- 顾客气泡（JS 生成） -->
+  </div>
+
+  <!-- 订单小票 -->
+  <aside class="tickets">
+    <h3>订单小票 · ORDERS</h3>
+    <div class="tflow" id="flow"><div class="q-empty">WAITING<br>等待营业开始</div></div>
+  </aside>
+</div>
+
+<p class="hintline"><b>点货架</b>补货 ¥2/件 · <b>点小票</b>接单 · 一天 90 秒，冲评级</p>
+
+<footer>GAME DEMO · 即零售商家端一天的经营缩影</footer>
+
+<!-- 开始面板 -->
+<div class="overlay show" id="ovStart">
+  <div class="panel">
+    <span class="pk">RETAIL CENTER · OPEN</span>
+    <h2>开店须知</h2>
+    <div class="rules">
+      <p><b>接单：</b>点击订单小票，库存够就自动拣货打包，骑手取走后货款到账。<br>
+      <b>补货：</b>点击店内货架补一件（¥2/件），库存上限 6 件。<br>
+      <b>耐心：</b>小票底部金条走光即流失。<br>
+      <b>目标：</b>一天 90 秒，冲高营业额评级。</p>
+    </div>
+    <button class="btn" id="btnStart">开门营业 →</button>
+  </div>
+</div>
+
+<!-- 结算面板 -->
+<div class="overlay" id="ovEnd">
+  <div class="panel">
+    <span class="pk" id="endK">DAY 1 · CLOSE</span>
+    <div class="grade" id="endGrade">S</div>
+    <h2>今日打烊</h2>
+    <div class="stats">
+      <div class="st"><b id="eCash">¥0</b><span>营业额</span></div>
+      <div class="st"><b id="eDone">0</b><span>完成单</span></div>
+      <div class="st"><b id="eMiss" style="color:var(--red)">0</b><span>流失单</span></div>
+    </div>
+    <p class="endnote" id="endNote"></p>
+    <div class="btnrow">
+      <button class="btn" id="btnNext">再来一天 →</button>
+      <a class="btn ghost" href="jike.html">返回零售中心</a>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const GOODS=[
+  {k:'fresh', name:'时令青菜', price:8, c:'#7fb04e', hx:28,  hy:45},
+  {k:'fruit', name:'当季水果', price:6, c:'#e89b3c', hx:41.5,hy:36},
+  {k:'dairy', name:'鲜奶日配', price:5, c:'#f2ead8', hx:54.5,hy:38},
+  {k:'snack', name:'黄金零食', price:4, c:'#e8b33c', hx:68,  hy:46.5},
+];
+const BUBBLES=[{x:39.5,y:68.5,txt:'菜新鲜吗？'},{x:77,y:59,txt:'有货吗？'}];
+const CAP=6, DAY_LEN=90, PACK_MS=950, RIDE_MS=650;
+const $=s=>document.querySelector(s);
+
+let S=null, raf=null, lastT=0, oidSeq=1;
+
+function newState(day){
+  return {
+    day, cash:0, wallet:day===1?20:Math.max(S.wallet,10),
+    done:0, miss:0,
+    stock:Object.fromEntries(GOODS.map(g=>[g.k,3])),
+    t:DAY_LEN, orders:[], running:false,
+    pace:Math.max(2600, 5200-(day-1)*600),
+    gen:0,
+  };
+}
+
+/* ---- 货架热区 ---- */
+function buildShelves(){
+  document.querySelectorAll('.hot,.bubble').forEach(h=>h.remove());
+  const stage=$('#stage');
+  GOODS.forEach(g=>{
+    const el=document.createElement('div');
+    el.className='hot'; el.style.setProperty('--gc',g.c);
+    el.style.left=g.hx+'%'; el.style.top=g.hy+'%'; el.dataset.k=g.k;
+    el.innerHTML=`<span class="pl">+1</span>
+      <span class="spill"><i></i><b class="n">0</b><s>/6</s></span>
+      <span class="nm">${g.name}</span><span class="cost">补货 +1 · ¥2</span>`;
+    el.addEventListener('click',()=>restock(g.k,el));
+    stage.appendChild(el);
+  });
+  BUBBLES.forEach(b=>{
+    const d=document.createElement('span');
+    d.className='bubble pop'; d.style.left=b.x+'%'; d.style.top=b.y+'%'; d.textContent=b.txt;
+    stage.appendChild(d);
+  });
+}
+function paintShelves(){
+  document.querySelectorAll('.hot').forEach(el=>{
+    const n=S.stock[el.dataset.k];
+    el.querySelector('.n').textContent=n;
+    el.classList.toggle('empty',n===0);
+    el.classList.toggle('dim',n===0);
+  });
+}
+function restock(k,el){
+  if(!S.running) return;
+  if(S.stock[k]>=CAP){el.classList.remove('deny');void el.offsetWidth;el.classList.add('deny');return;}
+  if(S.wallet<2){el.classList.remove('deny');void el.offsetWidth;el.classList.add('deny');return;}
+  S.wallet-=2; S.stock[k]++;
+  const p=el.querySelector('.pl'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+  paintShelves(); paintHud();
+}
+
+/* ---- 订单 ---- */
+function genOrder(){
+  const pool=[...GOODS];
+  const n=1+Math.floor(Math.random()*3);
+  const items=[];
+  for(let i=0;i<n;i++){
+    const g=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+    items.push({k:g.k,q:1+(Math.random()<.35?1:0)});
+  }
+  const total=items.reduce((s,it)=>s+GOODS.find(g=>g.k===it.k).price*it.q,0);
+  const pat=Math.max(9.5, 19-S.day*1.6);
+  return {id:'#'+String(oidSeq++).padStart(3,'0'), items, total, pat, left:pat, state:'wait'};
+}
+const canFill=o=>o.items.every(it=>S.stock[it.k]>=it.q);
+function takeGoods(o){o.items.forEach(it=>S.stock[it.k]-=it.q);}
+
+function renderOrder(o){
+  const el=document.createElement('div');
+  el.className='ticket'; el.dataset.id=o.id;
+  el.innerHTML=`<span class="tk-dim" hidden></span><span class="tid">ORDER ${o.id}</span>
+    <span class="pay">¥${o.total}</span>
+    <div class="trow">${o.items.map(it=>{const g=GOODS.find(x=>x.k===it.k);
+      return `<span class="it" style="--gc:${g.c}"><i></i>${g.name}<em>×${it.q}</em></span>`}).join('')}</div>
+    <span class="tpat"></span>`;
+  el.addEventListener('click',()=>tapOrder(o,el));
+  return el;
+}
+function paintPat(o){
+  const el=orderEl(o); if(!el) return;
+  const bar=el.querySelector('.tpat');
+  bar.style.width=(o.left/o.pat*100)+'%';
+  el.classList.toggle('low',o.left/o.pat<.35);
+}
+const orderEl=o=>document.querySelector(`.ticket[data-id="${o.id}"]`);
+
+function tapOrder(o,el){
+  if(!S.running||o.state!=='wait') return;
+  if(!canFill(o)){
+    el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny');
+    const r=el.getBoundingClientRect();
+    floatTxt('库存不足！',r.left+r.width/2,r.top,'bad');
+    return;
+  }
+  o.state='pack'; takeGoods(o); paintShelves();
+  el.classList.add('packing');
+  el.querySelector('.tk-dim').hidden=false;
+  setTimeout(()=>{
+    o.state='ride'; el.classList.remove('packing'); el.classList.add('riding');
+    S.done++; S.wallet+=o.total; S.cash+=o.total;
+    const r=el.getBoundingClientRect();
+    floatTxt('+'+o.total,r.left+r.width/2,r.top);
+    paintHud(); paintShelves();
+    setTimeout(()=>{o.state='gone'; el.remove(); paintQueue();},RIDE_MS);
+  },PACK_MS);
+}
+function missOrder(o){
+  o.state='gone'; S.miss++;
+  const el=orderEl(o);
+  if(el){el.classList.add('miss'); setTimeout(()=>el.remove(),480);}
+  paintHud();
+}
+function paintQueue(){
+  const flow=$('#flow');
+  const active=S.orders.filter(o=>o.state==='wait'||o.state==='pack');
+  if(active.length===0 && !flow.querySelector('.q-empty')){
+    flow.innerHTML='<div class="q-empty">NO ORDER<br>等待新订单</div>';
+  }else{
+    const empty=flow.querySelector('.q-empty'); if(empty) empty.remove();
+  }
+}
+
+/* ---- 浮字 ---- */
+function floatTxt(txt,x,y,cls){
+  const f=document.createElement('span');
+  f.className='float'+(cls?' '+cls:''); f.textContent=txt;
+  f.style.cssText=`position:fixed;z-index:50;left:${x}px;top:${y}px;transform:translate(-50%,-100%);
+    font-family:var(--zh);font-size:17px;font-weight:400;color:#ffd977;text-shadow:2px 2px 0 rgba(0,0,0,.45);pointer-events:none;
+    animation:riseFade .8s ease`;
+  if(cls==='bad') f.style.color='#ff9c8a';
+  document.body.appendChild(f); setTimeout(()=>f.remove(),850);
+}
+
+/* ---- HUD ---- */
+function paintHud(){
+  $('#hCash').textContent=S.cash;
+  $('#hWallet').textContent=S.wallet;
+  $('#hDone').textContent=S.done;
+  $('#hMiss').textContent=S.miss;
+  $('#hDay').textContent=S.day;
+  const m=Math.floor(S.t/60), s=Math.floor(S.t%60);
+  $('#hClock').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  $('#hTime').style.width=(S.t/DAY_LEN*100)+'%';
+}
+
+/* ---- 主循环 ---- */
+function tick(now){
+  if(!S.running) return;
+  const dt=Math.min(50, now-lastT); lastT=now;
+  S.t-=dt/1000;
+  S.gen+=dt;
+  const cap=S.day>=3?5:4;
+  if(S.gen>=S.pace && S.orders.filter(o=>o.state==='wait').length<cap){
+    S.gen=0;
+    const o=genOrder(); S.orders.push(o);
+    $('#flow').appendChild(renderOrder(o)); paintQueue();
+  }
+  S.orders.forEach(o=>{
+    if(o.state!=='wait') return;
+    o.left-=dt/1000; paintPat(o);
+    if(o.left<=0) missOrder(o);
+  });
+  S.orders=S.orders.filter(o=>o.state!=='gone');
+  paintHud();
+  if(S.t<=0){S.t=0; paintHud(); return closeDay();}
+  raf=requestAnimationFrame(tick);
+}
+
+/* ---- 开/结算 ---- */
+function openDay(){
+  $('#flow').innerHTML='<div class="q-empty">WAITING<br>等待新订单</div>';
+  buildShelves(); paintShelves(); paintHud();
+  S.running=true; lastT=performance.now();
+  raf=requestAnimationFrame(tick);
+}
+function closeDay(){
+  S.running=false; cancelAnimationFrame(raf);
+  S.orders.forEach(o=>{if(o.state==='wait'){o.state='gone';}});
+  document.querySelectorAll('.ticket').forEach(el=>el.remove());
+  const g=S.cash>=120?'S':S.cash>=80?'A':S.cash>=50?'B':'C';
+  const notes={
+    S:'街坊口碑拉满，明天得多备点货！',
+    A:'经营有方，后厨和货架都服你。',
+    B:'小赚一笔，补货节奏再练练。',
+    C:'今天勉强保本——记得及时补货、先接耐心短的订单。'};
+  $('#endGrade').textContent=g;
+  $('#endK').textContent='DAY '+S.day+' · CLOSE';
+  $('#eCash').textContent='¥'+S.cash;
+  $('#eDone').textContent=S.done;
+  $('#eMiss').textContent=S.miss;
+  $('#endNote').textContent=notes[g];
+  $('#ovEnd').classList.add('show');
+}
+function nextDay(){
+  $('#ovEnd').classList.remove('show');
+  S=newState(S.day+1); openDay();
+}
+
+$('#btnStart').addEventListener('click',()=>{$('#ovStart').classList.remove('show'); S=newState(1); openDay();});
+$('#btnNext').addEventListener('click',nextDay);
+S=newState(1); buildShelves(); paintShelves(); paintHud();
+</script>
+</body>
+</html>

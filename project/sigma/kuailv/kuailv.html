@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuailv.SUP · 餐饮食材供应链与食杂零售</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#131c14; --bg2:#0e150f; --card:#1a2619; --card2:#151f16;
+  --chalk:#f2ead8; --sub:#a8a391; --line:rgba(242,234,216,.13);
+  --gold:#e8b33c; --warm:#ffd977; --paper:#d9c39a;
+  --carrot:#e2702e; --leaf:#7fb04e; --tomato:#d64545; --orange:#e89b3c;
+  --wood:#8a5a33; --wood-d:#5f3c22;
+  --serif:'Noto Serif SC',serif; --sans:'Noto Sans SC',sans-serif; --mono:'JetBrains Mono',Consolas,monospace;
+  --chalk-f:'ZCOOL KuaiLe','Noto Sans SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);color:var(--chalk);background:var(--bg);min-height:100vh;overflow-x:hidden}
+::selection{background:var(--gold);color:#16211a}
+a{text-decoration:none;color:inherit}
+
+/* ===== 顶栏 ===== */
+.topbar{display:flex;align-items:center;gap:16px;padding:22px 34px;position:relative;z-index:5}
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;color:var(--sub);
+  border:1px solid var(--line);border-radius:99px;padding:8px 17px;transition:.22s;letter-spacing:.04em}
+.back:hover{color:var(--chalk);border-color:rgba(242,234,216,.3);background:rgba(242,234,216,.05)}
+.topbar .en{margin-left:auto;font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--gold);opacity:.65}
+
+/* ===== Hero 晨市 ===== */
+.hero{position:relative;max-width:1240px;margin:0 auto;padding:8px 30px 0;text-align:center}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.34em;color:var(--gold);opacity:.85}
+.hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(30px,4.6vw,54px);line-height:1.2;margin-top:14px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero .desc{max-width:640px;margin:16px auto 0;font-size:15px;line-height:1.9;color:var(--sub)}
+.hero .desc b{color:var(--chalk);font-weight:500}
+
+/* --- 舞台 --- */
+.scene{position:relative;height:min(58vh,520px);margin-top:clamp(18px,4vh,40px);
+  background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 70%,#0a100b 100%);
+  border:1px solid var(--line);border-radius:18px;overflow:hidden}
+/* 开市灯光扫过 */
+.sweep{position:absolute;inset:-20%;z-index:4;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,217,119,.16) 46%,rgba(255,217,119,.30) 50%,rgba(255,217,119,.16) 54%,transparent 70%);
+  transform:translateX(-130%) skewX(-8deg);animation:sweep 2.6s cubic-bezier(.5,.1,.3,1) .5s forwards}
+@keyframes sweep{to{transform:translateX(130%) skewX(-8deg)}}
+/* 墙面氛围 */
+.scene::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 90% 60% at 50% 108%,rgba(232,179,60,.10),transparent 60%)}
+/* 灯串 */
+.wire{position:absolute;top:26px;left:0;width:100%;z-index:2}
+.wire path{fill:none;stroke:rgba(242,234,216,.16);stroke-width:1.6}
+.bulb{fill:#3c3a2e;transition:fill .5s}
+.bulb.lit{fill:var(--warm);filter:drop-shadow(0 0 9px rgba(255,217,119,.85))}
+.bulb-g{opacity:0;transition:opacity .5s}
+.bulb-g.on{opacity:1}
+/* 木架与菜筐 */
+.shelf{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:clamp(20px,4vw,54px);align-items:flex-end;z-index:3}
+.plank{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(92%,980px);height:16px;border-radius:4px;z-index:2;
+  background:linear-gradient(180deg,var(--wood) 55%,var(--wood-d));box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.crate{position:relative;width:clamp(150px,19vw,224px)}
+.box{position:relative;height:clamp(74px,9vw,104px);border-radius:8px;
+  background:linear-gradient(180deg,#96653a 0%,var(--wood) 30%,var(--wood-d) 100%);
+  border:2px solid #4a2f1a;box-shadow:inset 0 -8px 0 rgba(0,0,0,.22)}
+.box::before,.box::after{content:'';position:absolute;left:6%;right:6%;height:4px;border-radius:2px;background:rgba(0,0,0,.18)}
+.box::before{top:30%}.box::after{top:62%}
+.goods{position:absolute;left:8%;right:8%;bottom:88%;display:flex;justify-content:center;gap:2px;flex-wrap:wrap}
+.goods i{display:block;border-radius:50%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.18)}
+.g-leaf i{width:26px;height:26px;background:radial-gradient(circle at 36% 30%,#a5cf70,var(--leaf))}
+.g-leaf i:nth-child(2n){width:21px;height:21px;translate:0 7px}
+.g-tomato i{width:24px;height:24px;background:radial-gradient(circle at 36% 30%,#ef6b62,var(--tomato))}
+.g-tomato i:nth-child(2n){width:19px;height:19px;translate:0 7px}
+.g-orange i{width:24px;height:24px;background:radial-gradient(circle at 36% 30%,#f5b968,var(--orange))}
+.g-orange i:nth-child(2n){width:19px;height:19px;translate:0 7px}
+/* 粉笔价签 */
+.board{position:relative;margin:-9px auto 0;width:78%;background:linear-gradient(160deg,#233526,#1a2a1d);
+  border:3px solid #7a5a34;border-radius:7px;padding:9px 12px 10px;transform:rotate(var(--tilt,-1.6deg));
+  box-shadow:0 12px 22px rgba(0,0,0,.5);
+  opacity:0;transform-origin:top center;animation:flip .7s cubic-bezier(.2,.8,.3,1.2) forwards}
+.board b{display:block;font-family:var(--chalk-f);font-weight:400;font-size:15px;color:var(--chalk);letter-spacing:.08em}
+.board i{display:block;font-family:var(--chalk-f);font-style:normal;font-size:19px;color:var(--warm);margin-top:3px}
+.board i s{text-decoration:none;font-size:12px;color:rgba(242,234,216,.55);margin-left:4px}
+.c1{--tilt:-2deg}.c2{--tilt:1.4deg}.c3{--tilt:-1.2deg}
+.c1 .board{animation-delay:1.15s}.c2 .board{animation-delay:1.42s}.c3 .board{animation-delay:1.69s}
+@keyframes flip{from{opacity:0;transform:rotate(var(--tilt)) rotateX(-88deg) translateY(-8px)}to{opacity:1;transform:rotate(var(--tilt)) rotateX(0)}}
+/* 角章 */
+.stamp{position:absolute;right:26px;top:24px;width:88px;height:88px;border-radius:50%;border:2.5px dashed rgba(226,112,46,.65);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform:rotate(10deg);z-index:5;
+  color:var(--carrot);font-family:var(--chalk-f);opacity:0;animation:stampIn .55s cubic-bezier(.2,.9,.3,1.4) 2.1s forwards}
+.stamp b{font-size:17px;font-weight:400;letter-spacing:.1em}
+.stamp span{font-family:var(--mono);font-size:8.5px;letter-spacing:.3em;opacity:.8}
+@keyframes stampIn{from{opacity:0;transform:rotate(10deg) scale(1.6)}to{opacity:.92;transform:rotate(10deg) scale(1)}}
+.scrolldn{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;font-family:var(--mono);
+  font-size:10.5px;letter-spacing:.3em;color:var(--sub);opacity:0;animation:fadein 1s ease 2.6s forwards}
+@keyframes fadein{to{opacity:.8}}
+@media (prefers-reduced-motion:reduce){
+  .sweep,.stamp,.scrolldn{animation:none;opacity:.92;transform:translateX(0)}
+  .sweep{opacity:0}
+  .board{animation:none;opacity:1}
+  .scrolldn{opacity:.8}
+}
+
+/* ===== 栏目 ===== */
+.wrap{max-width:920px;margin:0 auto;padding:clamp(40px,7vh,72px) 26px 30px}
+.col{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:26px 28px 24px;margin-bottom:22px;overflow:hidden}
+.col::after{content:attr(data-num);position:absolute;right:12px;bottom:-24px;font-family:var(--mono);font-weight:700;
+  font-size:88px;line-height:1;color:#fff;opacity:.05;pointer-events:none}
+.col-hd{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.badge{width:40px;height:40px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:700;font-size:15px;background:rgba(232,179,60,.12);border:1px solid rgba(232,179,60,.32);color:var(--gold)}
+.col-hd em{display:block;font-style:normal;font-family:var(--mono);font-size:10.5px;letter-spacing:.3em;color:var(--gold);opacity:.75}
+.col-hd h2{font-family:var(--serif);font-weight:700;font-size:clamp(19px,2.2vw,24px);margin-top:3px}
+.col p{font-size:14.5px;line-height:1.95;color:var(--sub)}
+.col p b{color:var(--chalk);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.chip{font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;color:var(--chalk);
+  border:1px solid var(--line);border-radius:99px;padding:5px 14px;background:var(--card2)}
+.chip.hot{border-color:rgba(226,112,46,.4);color:#f0a37c}
+.chip.fresh{border-color:rgba(127,176,78,.4);color:#a9cf85}
+.col .tagline{margin-top:16px;padding:10px 16px;border-radius:9px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;
+  background:rgba(232,179,60,.08);border:1px solid rgba(232,179,60,.2);color:var(--gold)}
+
+/* ===== 案例与页脚 ===== */
+.case{max-width:920px;margin:6px auto 0;padding:0 26px}
+.case-bar{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;letter-spacing:.04em;
+  color:var(--chalk);background:rgba(127,176,78,.1);border:1px solid rgba(127,176,78,.3);border-radius:10px;padding:13px 18px}
+.case-bar i{width:9px;height:9px;flex:none;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--leaf)}
+footer{max-width:920px;margin:0 auto;padding:26px 26px 46px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+footer .loc{font-family:var(--mono);font-size:12px;color:var(--sub);letter-spacing:.06em;margin-right:auto}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;color:var(--chalk);
+  border:1px solid var(--line);border-radius:99px;padding:9px 19px;transition:.22s}
+.btn:hover{background:var(--chalk);color:#16211a;border-color:var(--chalk)}
+
+@media (max-width:640px){
+  .topbar{padding:18px 20px}
+  .scene{height:62vh}
+  .shelf{gap:14px;bottom:30px}
+  .stamp{width:70px;height:70px;right:14px;top:14px}
+  .col{padding:22px 18px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="back" href="../sigma.html">← 返回 SIGMA</a>
+  <span class="en">快驴供应链公司</span>
+</header>
+
+<section class="hero">
+  <div class="kicker">SIGMA · 05 · 食材供应链</div>
+  <h1>凌晨四点，<em>晨市开张</em></h1>
+  <p class="desc">覆盖<b>餐饮食材采购、冷链仓储与配送到店</b>的一站式供应链平台——服务 B 端餐饮后厨，也点亮 C 端食杂货架。</p>
+
+  <div class="scene">
+    <!-- 灯串 -->
+    <svg class="wire" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-10 14 C 200 66 420 8 600 44 S 1000 70 1210 18"/>
+      <g id="bulbs"></g>
+    </svg>
+    <div class="sweep"></div>
+    <div class="stamp"><b>晨市开张</b><span>OPEN</span></div>
+
+    <div class="plank"></div>
+    <div class="shelf">
+      <div class="crate c1">
+        <div class="box"><div class="goods g-leaf"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="board"><b>本地青菜</b><i>¥3.5<s>/斤 · 晨采</s></i></div>
+      </div>
+      <div class="crate c2">
+        <div class="box"><div class="goods g-tomato"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="board"><b>沙瓤番茄</b><i>¥6.8<s>/斤 · 直采</s></i></div>
+      </div>
+      <div class="crate c3">
+        <div class="box"><div class="goods g-orange"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="board"><b>赣南脐橙</b><i>¥9.9<s>/斤 · 当季</s></i></div>
+      </div>
+    </div>
+    <div class="scrolldn">SCROLL · 逛逛这条供应链 ↓</div>
+  </div>
+</section>
+
+<main class="wrap">
+  <section class="col" data-num="01">
+    <div class="col-hd"><span class="badge">01</span><div><em>PURCHASE · 食材采购</em><h2>产地直采，按单晨采</h2></div></div>
+    <p>采购计划跟着<b>后厨订单</b>走：今日卖多少、明晨采多少。产地直供减少中间环节，<b>食安快检</b>合格后才进入仓，食材从枝头到货架不过夜。</p>
+    <div class="chips"><span class="chip">产地直供</span><span class="chip">按单集采</span><span class="chip hot">食安快检</span><span class="chip">价格行情</span></div>
+    <div class="tagline">今日下单 · 明晨到店，菜比人先打卡</div>
+  </section>
+
+  <section class="col" data-num="02">
+    <div class="col-hd"><span class="badge">02</span><div><em>WAREHOUSE · 冷链仓储</em><h2>分拣入库，温区分明</h2></div></div>
+    <p>叶菜走保鲜、冻品走冷冻、干货走常温，<b>三温区独立仓</b>各管各的。批次编号全程可溯，<b>先进先出</b>让食材永远在最新鲜的时候被送走。</p>
+    <div class="chips"><span class="chip fresh">三温区仓储</span><span class="chip">批次溯源</span><span class="chip">先进先出</span><span class="chip">损耗看板</span></div>
+    <div class="tagline">一根黄瓜也有自己的身份证</div>
+  </section>
+
+  <section class="col" data-num="03">
+    <div class="col-hd"><span class="badge">03</span><div><em>DELIVERY · 配送到店</em><h2>晨配出发，直达两头</h2></div></div>
+    <p>凌晨分拣、清晨发车：一头送进<b>餐饮后厨</b>，赶在开火前到位；一头摆上<b>食杂货架</b>，赶在街坊醒来前码齐。缺货自动补调，路线当日闭环。</p>
+    <div class="chips"><span class="chip">晨配到店</span><span class="chip hot">B 端后厨</span><span class="chip fresh">C 端货架</span><span class="chip">缺货补调</span></div>
+    <div class="tagline">后厨开门之前，菜已经在门口了</div>
+  </section>
+</main>
+
+<div class="case">
+  <div class="case-bar"><i></i>应用案例：汇隆中心 · 餐饮食材供应链枢纽</div>
+</div>
+
+<footer>
+  <span class="loc">Kuailv.SUP · 供应链平台 · 汇隆中心</span>
+  <a class="btn" href="../sigma.html">← 返回 SIGMA</a>
+</footer>
+
+<script>
+/* 灯串：沿曲线布点，依次点亮 */
+(function(){
+  const svg=document.querySelector('.wire');
+  if(!svg) return;
+  const path=svg.querySelector('path');
+  const g=document.getElementById('bulbs');
+  const L=path.getTotalLength();
+  const n=14;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(let i=0;i<n;i++){
+    const p=path.getPointAtLength(L*(i+.5)/n);
+    const ck=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    ck.setAttribute('cx',p.x);ck.setAttribute('cy',p.y+7);ck.setAttribute('r',5.5);
+    ck.setAttribute('class','bulb');
+    const glow=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    glow.setAttribute('cx',p.x);glow.setAttribute('cy',p.y+7);glow.setAttribute('r',13);
+    glow.setAttribute('class','bulb-g');
+    glow.setAttribute('fill','rgba(255,217,119,.16)');
+    g.appendChild(glow);g.appendChild(ck);
+    const t=.35+i*.09;
+    if(reduced){ck.classList.add('lit');glow.classList.add('on');}
+    else setTimeout(()=>{ck.classList.add('lit');glow.classList.add('on');},t*1000);
+  }
+})();
+</script>
+</body>
+</html>

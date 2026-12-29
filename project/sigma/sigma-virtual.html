@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGMA · 事业项目（虚拟滚动实验版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Caveat:wght@600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f3ef;
+  --card:#e9e7e1;
+  --card2:#dfddd6;
+  --line:rgba(26,26,24,.12);
+  --text:#1a1a18;
+  --sub:#70706a;
+  --sans:'Noto Sans SC',sans-serif;
+  --serif:'Playfair Display','Noto Serif SC',serif;
+  --mono:'JetBrains Mono',Consolas,monospace;
+  --accent:#000091;
+  --hand:'Caveat',cursive;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{
+  font-family:var(--sans);background:var(--bg);color:var(--text);
+  line-height:1.75;touch-action:none;
+}
+::selection{background:#1a1a18;color:#f4f3ef}
+
+/* ========== 整体框架：左信息层 + 右舞台（单屏钉住，无真实滚动） ========== */
+.app{
+  display:grid;
+  grid-template-columns:minmax(320px,400px) 1fr;
+  height:100vh;height:100dvh;
+}
+
+/* ---- 左栏：持久信息层（对位 edolus 的 fixed 文字层） ---- */
+.side{
+  border-right:1px solid var(--line);
+  padding:38px 40px 26px;
+  display:flex;flex-direction:column;min-height:0;
+}
+.brand{position:relative}
+.brand__mark{
+  width:54px;height:54px;border-radius:4px;
+  background:#1a1a18;color:#f4f3ef;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-weight:700;font-size:22px;font-style:italic;
+  margin-bottom:18px;
+  box-shadow:0 10px 24px rgba(26,26,24,.14);
+}
+.brand__name{
+  font-family:var(--serif);
+  font-size:clamp(30px,2.9vw,42px);
+  font-weight:700;line-height:1.05;letter-spacing:.01em;
+}
+.brand__name em{display:block;font-style:italic;color:#8a897f}
+.brand__sub{font-size:14px;color:var(--sub);margin-top:8px;font-weight:500}
+.brand__sub .hand{
+  font-family:var(--hand);font-size:1.25em;color:#1a1a18;
+  margin-left:6px;transform:rotate(-4deg);display:inline-block;
+}
+
+/* 进度读数：虚拟滚动的"仪表盘" */
+.readout{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.readout__pct{
+  font-family:var(--mono);font-weight:700;
+  font-size:clamp(34px,3.2vw,46px);line-height:1;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+}
+.readout__pct i{font-style:normal;font-size:.45em;font-weight:500;color:var(--sub);margin-left:2px}
+.readout__cap{
+  margin-top:6px;font-family:var(--mono);font-size:11px;
+  letter-spacing:.16em;color:var(--sub);
+}
+
+/* 页签（点击跳转到对应幕） */
+.toc{flex:1;min-height:0;display:flex;flex-direction:column;gap:1px;margin-top:18px;overflow:hidden}
+.toc a{
+  display:flex;align-items:center;gap:10px;
+  text-decoration:none;color:var(--sub);
+  font-size:12.5px;font-weight:500;
+  padding:3px 10px;border-radius:6px;
+  transition:.22s;border:1px solid transparent;flex:none;
+}
+.toc a i{
+  font-style:normal;font-family:var(--mono);font-size:11px;
+  letter-spacing:.06em;color:var(--sub);opacity:.6;transition:.22s;min-width:20px;
+}
+.toc a em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc a:hover{color:var(--text);background:rgba(26,26,24,.05)}
+.toc a.on{
+  color:#000;background:#fff;
+  border-color:rgba(26,26,24,.14);
+  box-shadow:0 4px 14px rgba(26,26,24,.06);
+  font-weight:700;
+}
+.toc a.on i{color:#000;opacity:.85}
+.hint{
+  flex:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--sub);
+}
+.hint b{font-weight:700;color:var(--text)}
+
+/* ---- 右栏：舞台（幕层堆叠，进度驱动切换） ---- */
+.stage{position:relative;overflow:hidden;min-height:0}
+/* 巨型编号水印：随幕切换 + 连续视差 */
+.wm{
+  position:absolute;right:-1%;bottom:-9%;z-index:0;
+  font-family:var(--mono);font-weight:700;
+  font-size:clamp(220px,32vw,430px);line-height:.8;
+  letter-spacing:-.05em;color:rgba(26,26,24,.05);
+  pointer-events:none;user-select:none;
+}
+.wm__in{display:inline-block}
+.wm__in.flip{animation:wmflip .45s cubic-bezier(.2,.7,.3,1)}
+@keyframes wmflip{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+
+.acts{position:absolute;inset:0;z-index:1;padding:clamp(16px,2.8vh,34px) clamp(16px,3.2vw,52px) 52px}
+.act{
+  position:absolute;inset:clamp(16px,2.8vh,34px) clamp(16px,3.2vw,52px) 52px;
+  display:flex;flex-direction:column;min-height:0;
+  opacity:0;visibility:hidden;will-change:opacity,transform;
+}
+.act__media{
+  position:relative;flex:1 1 auto;min-height:0;
+  overflow:hidden;border-radius:10px;
+  background:var(--card);border:1px solid rgba(26,26,24,.07);
+  transform:translateY(var(--par,0px));
+}
+/* 大编号水印：媒体卡上的混合编号 */
+.act__media::after{
+  content:attr(data-num);
+  position:absolute;right:10px;bottom:-18px;z-index:1;
+  font-family:var(--mono);font-weight:700;font-size:clamp(56px,7vw,92px);line-height:1;
+  letter-spacing:-.04em;color:#fff;opacity:.32;mix-blend-mode:overlay;
+  pointer-events:none;
+}
+.act__media img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  filter:blur(14px) saturate(.85);opacity:.35;transform:scale(1.07);
+  transition:filter 1.1s cubic-bezier(.2,.7,.3,1),opacity 1.1s,transform 1.1s;
+}
+.act.on .act__media img{
+  filter:blur(0) saturate(1);opacity:1;transform:scale(1);
+  animation:kenburns 16s ease-in-out infinite alternate;
+}
+@keyframes kenburns{
+  from{transform:scale(1)}
+  to{transform:scale(1.06) translate(.8%,-.8%)}
+}
+.act__idx{
+  position:absolute;top:14px;left:14px;z-index:2;
+  font-family:var(--mono);font-style:normal;font-weight:500;font-size:12px;
+  letter-spacing:.08em;color:#fff;background:rgba(26,26,24,.82);
+  border-radius:2px;padding:4px 12px;
+}
+.act__status{
+  position:absolute;top:14px;right:14px;z-index:2;
+  font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;
+  color:var(--accent);background:rgba(244,243,239,.94);
+  border:1px solid rgba(26,26,24,.14);border-radius:2px;padding:3px 11px;
+}
+.act__loc{
+  position:absolute;right:16px;bottom:14px;z-index:2;
+  font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--sub);
+  background:rgba(244,243,239,.94);border:1px solid rgba(26,26,24,.14);
+  border-radius:2px;padding:3px 11px;
+}
+.act__body{flex:none;padding:18px 4px 0;max-width:860px;transform:translateY(var(--parB,0px))}
+.act__tag{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;color:var(--accent);font-weight:500}
+.act__name{
+  font-family:var(--serif);
+  font-size:clamp(24px,2.6vw,36px);font-weight:700;line-height:1.15;margin-top:4px;
+}
+.act__name em{
+  display:block;font-style:normal;
+  font-family:var(--sans);font-weight:500;font-size:14px;
+  color:var(--sub);letter-spacing:.03em;margin-top:6px;
+}
+.act__desc{color:var(--sub);font-size:14.5px;margin-top:6px}
+.act__tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.tool-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  text-decoration:none;font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:.05em;
+  color:var(--text);background:#fff;
+  border:1px solid rgba(26,26,24,.18);
+  border-radius:5px;padding:9px 18px;transition:.22s;
+}
+.tool-btn i{font-style:normal;transition:transform .22s;color:var(--sub)}
+.tool-btn:hover{background:#1a1a18;color:#f4f3ef;border-color:#1a1a18}
+.tool-btn:hover i{transform:translateX(3px);color:#f4f3ef}
+
+/* 文字幕（关于 / 合作） */
+.act--text{justify-content:center;align-items:center}
+.act--text .block{
+  max-width:660px;width:100%;
+  background:#fff;border:1px solid rgba(26,26,24,.09);
+  border-radius:10px;padding:clamp(22px,3vh,40px);
+}
+.act--text h3{font-family:var(--serif);font-size:clamp(21px,2.1vw,28px);font-weight:700;margin-bottom:12px}
+.act--text h3 em{font-style:italic;font-weight:500;color:#8a897f}
+.act--text p{color:var(--sub);font-size:14.5px}
+.act--text p+p{margin-top:10px}
+.act--text .fine{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--sub)}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  text-decoration:none;font-weight:600;font-size:13px;
+  font-family:var(--mono);letter-spacing:.08em;
+  border-radius:4px;padding:11px 22px;transition:.25s;
+}
+.btn--dark{background:#1a1a18;color:#f4f3ef}
+.btn--dark:hover{background:#000;transform:translateY(-2px)}
+.btn--ghost{border:1px solid rgba(26,26,24,.16);color:var(--text);background:#fff}
+.btn--ghost:hover{background:#1a1a18;color:#f4f3ef}
+.block__row{display:flex;gap:11px;flex-wrap:wrap;margin-top:20px}
+
+/* ---- 底部进度轨 ---- */
+.rail{
+  position:absolute;left:clamp(16px,3.2vw,52px);right:clamp(16px,3.2vw,52px);bottom:18px;z-index:2;
+  display:flex;align-items:center;gap:16px;
+}
+.rail__label{
+  flex:none;font-family:var(--mono);font-size:11px;font-weight:500;
+  letter-spacing:.14em;color:var(--sub);font-variant-numeric:tabular-nums;
+}
+.rail__label b{color:var(--text);font-weight:700}
+.rail__track{position:relative;flex:1;height:2px;background:rgba(26,26,24,.14);border-radius:2px}
+.rail__fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:#1a1a18;border-radius:2px}
+.rail__tick{
+  position:absolute;top:-3px;width:1px;height:8px;
+  background:rgba(26,26,24,.22);transition:.25s;
+}
+.rail__tick.on{background:#1a1a18;height:12px;top:-5px}
+
+/* ==== Cartesius ViMow 俯视割草动画 ==== */
+.mow{display:block;width:100%;height:100%;
+  filter:blur(14px);opacity:.35;transform:scale(1.07);
+  transition:filter 1.1s cubic-bezier(.2,.7,.3,1),opacity 1.1s,transform 1.1s}
+.act.on .mow{filter:none;opacity:1;transform:none}
+.act .mow .an{animation-play-state:paused}
+.act.on .mow .an{animation-play-state:running}
+.mow-robot{animation:mowRobot 9s linear infinite}
+.mow-trail{transform-box:fill-box;transform-origin:100% 50%;animation:mowTrail 9s linear infinite}
+.mow-shake{transform-box:fill-box;transform-origin:center;animation:mowShake .5s ease-in-out infinite alternate}
+.mow-spin{transform-box:fill-box;transform-origin:center;animation:mowSpin 4s linear infinite}
+.mow-chip{animation:mowChip 1.1s linear infinite}
+@keyframes mowRobot{
+  0%  {opacity:1;transform:translate(1620px,340px);animation-timing-function:cubic-bezier(.22,.65,.16,1)}
+  56% {opacity:1;transform:translate(430px,340px)}
+  90% {opacity:1;transform:translate(430px,340px);animation-timing-function:ease-in}
+  95% {opacity:0;transform:translate(430px,340px)}
+  96% {opacity:0;transform:translate(1620px,340px);animation-timing-function:ease-out}
+  100%{opacity:1;transform:translate(1620px,340px)}
+}
+@keyframes mowTrail{
+  0%  {opacity:1;transform:scaleX(0);animation-timing-function:cubic-bezier(.22,.65,.16,1)}
+  56% {opacity:1;transform:scaleX(1)}
+  90% {opacity:1;transform:scaleX(1)}
+  95% {opacity:0;transform:scaleX(1)}
+  96% {opacity:0;transform:scaleX(0);animation-timing-function:linear}
+  100%{opacity:1;transform:scaleX(0)}
+}
+@keyframes mowShake{from{transform:translateY(0) rotate(0deg)}to{transform:translateY(1.1px) rotate(.22deg)}}
+@keyframes mowSpin{to{transform:rotate(360deg)}}
+@keyframes mowChip{0%{transform:translate(0,0);opacity:0}18%{opacity:.85}100%{transform:translate(95px,-16px);opacity:0}}
+
+/* ==== Hamuna 牛脸识别动画 ==== */
+.cam-bg{transform-box:fill-box;transform-origin:center;animation:camDrift 11s ease-in-out infinite alternate}
+@keyframes camDrift{from{transform:scale(1)}to{transform:scale(1.045) translate(-12px,9px)}}
+.cam-rec{animation:camRec 1.3s linear infinite}
+@keyframes camRec{0%,55%{opacity:1}56%,100%{opacity:.15}}
+.cam-corners{transform-box:fill-box;transform-origin:center;animation:camCorners 9s ease-out infinite}
+@keyframes camCorners{0%{opacity:0;transform:scale(1.5)}10%{opacity:1;transform:scale(1)}88%{opacity:1;transform:scale(1)}94%{opacity:0;transform:scale(1.08)}100%{opacity:0;transform:scale(1.5)}}
+.cam-scan{transform-box:fill-box;animation:camScan 9s infinite}
+@keyframes camScan{0%{opacity:0;transform:translateY(0);animation-timing-function:ease-in-out}3%{opacity:1;animation-timing-function:ease-in-out}16%{opacity:1;transform:translateY(272px);animation-timing-function:ease-in-out}32%{opacity:1;transform:translateY(0)}35%{opacity:0}100%{opacity:0;transform:translateY(0)}}
+.cam-hint{animation:camHint 9s linear infinite}
+@keyframes camHint{0%{opacity:0}3%{opacity:1}30%{opacity:1}34%{opacity:0}100%{opacity:0}}
+.cam-badge{transform-box:fill-box;transform-origin:center;animation:camBadge 9s linear infinite}
+@keyframes camBadge{0%{opacity:0;transform:scale(0)}36%{opacity:0;transform:scale(0);animation-timing-function:cubic-bezier(.34,1.56,.64,1)}42%{opacity:1;transform:scale(1.12)}45%{opacity:1;transform:scale(1)}88%{opacity:1;transform:scale(1);animation-timing-function:ease-in}93%{opacity:0;transform:scale(.55)}100%{opacity:0;transform:scale(0)}}
+.cam-card{animation:camCard 9s linear infinite}
+@keyframes camCard{0%{opacity:0;transform:translateY(130px)}40%{opacity:0;transform:translateY(130px);animation-timing-function:cubic-bezier(.2,.85,.3,1.05)}48%{opacity:1;transform:translateY(0)}88%{opacity:1;transform:translateY(0);animation-timing-function:ease-in}93%{opacity:0;transform:translateY(70px)}100%{opacity:0;transform:translateY(130px)}}
+.cam-row{transform-box:fill-box;animation:camRow 9s linear infinite}
+@keyframes camRow{0%{opacity:0;transform:translateX(-16px)}46%{opacity:0;transform:translateX(-16px)}52%{opacity:1;transform:translateX(0)}100%{opacity:1;transform:translateX(0)}}
+
+/* 动效弱化偏好 */
+@media (prefers-reduced-motion: reduce){
+  .act.on .act__media img{animation:none}
+  .act .mow .an,.act.on .mow .an{animation-play-state:paused}
+  .wm__in.flip{animation:none}
+  .act__media,.act__body{transform:none !important}
+}
+
+/* ========== 响应式 ========== */
+@media (max-width:1020px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .side{
+    flex-direction:row;align-items:center;gap:16px;
+    border-right:none;border-bottom:1px solid var(--line);
+    padding:14px clamp(14px,4vw,24px);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand__mark{width:38px;height:38px;font-size:17px;margin-bottom:0;flex:none}
+  .brand__name{font-size:20px}
+  .brand__name em{display:inline;font-size:13px;margin-left:8px}
+  .brand__sub{display:none}
+  .readout{margin:0 0 0 auto;border:none;padding:0;text-align:right}
+  .readout__pct{font-size:26px}
+  .readout__cap{display:none}
+  .toc{display:none}
+  .hint{display:none}
+  .acts{padding:14px 14px 46px}
+  .act{inset:14px 14px 46px}
+  .act__media{flex-basis:52%}
+  .act__body{padding:12px 2px 0}
+  .act__desc{font-size:13px;margin-top:4px}
+  .act__tools{margin-top:10px}
+  .tool-btn{padding:7px 14px;font-size:11.5px}
+  .rail{left:14px;right:14px;bottom:12px}
+}
+/* 矮屏：页签只留编号 */
+@media (max-height:760px) and (min-width:1021px){
+  .toc a{font-size:11.5px;padding:2px 10px}
+  .toc a em{display:none}
+  .brand__name{font-size:26px}
+  .readout{margin-top:16px;padding-top:12px}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===== 左栏：持久信息层 ===== -->
+  <aside class="side">
+    <div class="brand">
+      <div class="brand__mark">S</div>
+      <div>
+        <h1 class="brand__name">Sigma <em>事业项目</em></h1>
+        <div class="brand__sub">事业项目与成果沉淀<span class="hand">Sigma Showcase</span></div>
+      </div>
+    </div>
+    <div class="readout">
+      <div class="readout__pct"><span id="pct">0</span><i>%</i></div>
+      <div class="readout__cap">SCROLL PROGRESS · 浏览进度</div>
+    </div>
+    <nav class="toc" id="toc"></nav>
+    <div class="hint"><b>滚动 / 拖动 / ↑↓</b> — 松手自动磁吸对齐</div>
+  </aside>
+
+  <!-- ===== 右栏：进度驱动的舞台 ===== -->
+  <main class="stage">
+    <div class="wm" aria-hidden="true"><span class="wm__in" id="wmIn">01</span></div>
+    <div id="actsHost"></div>
+    <div class="rail">
+      <span class="rail__label" id="railLabel"><b>ACT 01</b> / 10 · HAMUNA.AI</span>
+      <div class="rail__track" id="railTrack">
+        <div class="rail__fill" id="railFill"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ===== 企业项目数据（与 sigma.html 保持一致） ===== */
+const PROJECTS = [
+  { idx:'01', name:'牛只特征识别与智慧监管系统', en:'Hamuna.AI', tag:'AI · 智慧畜牧', anim:'cow', loc:'中关村',
+    desc:'面向畜牧场景的 AI 视觉系统：牛只个体特征识别、行为监测与数字化监管，助力牧场智能化管理。',
+    tools:[{label:'项目档案 · Hamuna', href:'hamuna/hamuna.html'}] },
+  { idx:'02', name:'智能割草机器人与场景解决方案', en:'Cartesius.BOT', tag:'机器人 · 智慧园林', anim:'mow', loc:'槟榔道',
+    desc:'面向家庭与商用草坪的智能割草机器人，涵盖自主导航、边界感知与场景化解决方案。',
+    tools:[{label:'滚动互动演示', href:'cartesius/cartesius.html'}] },
+  { idx:'03', name:'科创企业投融资顾问及赋能平台', en:'Tsinghua.FA', tag:'FA · 投融资顾问', loc:'丽水路',
+    desc:'面向科创企业的财务顾问（FA）工作：投融资顾问、行业研究、材料梳理与交易全流程支持。' },
+  { idx:'04', name:'即时零售履约与调度枢纽', en:'Jike.HUB', tag:'即时零售', loc:'丰盛楼',
+    desc:'连接门店、骑手与用户的即时零售系统：订单聚合、智能调度与履约全链路管理。',
+    tools:[{label:'项目档案 · Jike.HUB', href:'jike/jike.html'},{label:'履约中心', href:'jike/fulfill.html'}] },
+  { idx:'05', name:'餐饮食材供应链与食杂零售平台', en:'Kuailv.SUP', tag:'供应链平台', loc:'汇隆中心',
+    desc:'覆盖餐饮食材采购、仓储与配送的一站式供应链平台，服务食杂零售与 B 端餐饮客户。',
+    tools:[{label:'项目档案 · Kuailv.SUP', href:'kuailv/kuailv.html'}] },
+  { idx:'06', name:'游戏测试与质量保障服务', en:'Byosoft.QA', tag:'游戏测试 · QA', loc:'科兴科学园',
+    desc:'面向游戏产品的测试与质量保障服务：功能、性能、安全测试与测试工具链建设。',
+    tools:[{label:'缺陷管理', href:'byosoft/tapd.html'}] },
+  { idx:'07', name:'企业项目 · 待定', en:'Project Seven', tag:'CLASSIFIED',
+    desc:'项目资料整理中，将围绕项目背景、我的角色、技术方案与交付成果四个维度展开。' },
+  { idx:'08', name:'企业项目 · 待定', en:'Project Eight', tag:'CLASSIFIED',
+    desc:'项目资料整理中，将围绕项目背景、我的角色、技术方案与交付成果四个维度展开。' },
+];
+/* 高清媒体（占位生成图，未来替换为实拍 / 录屏） */
+const MEDIA = [
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=dairy%20farm%20with%20cattle%2C%20computer%20vision%20detection%20boxes%20identifying%20each%20cow%2C%20smart%20farming%20AI%20technology%2C%20golden%20hour%20light%2C%20photorealistic&image_size=landscape_16_9',
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=robotic%20lawn%20mower%20on%20perfectly%20trimmed%20green%20lawn%2C%20modern%20smart%20garden%20technology%2C%20clean%20design%2C%20bright%20daylight%2C%20photorealistic&image_size=landscape_16_9',
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=modern%20bright%20office%20desk%20with%20laptop%20showing%20charts%2C%20printed%20reports%20and%20a%20cup%20of%20coffee%2C%20purple%20stationery%20accent%2C%20clean%20workspace%20near%20window%2C%20soft%20daylight%2C%20photorealistic&image_size=landscape_16_9',
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=food%20delivery%20rider%20with%20insulated%20backpack%20riding%20through%20city%20street%20at%20dusk%2C%20smartphone%20order%20app%2C%20dynamic%20urban%20logistics%2C%20photorealistic&image_size=landscape_16_9',
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=fresh%20food%20supply%20chain%20warehouse%2C%20crates%20of%20vegetables%20and%20cold%20chain%20logistics%2C%20clean%20modern%20industrial%20interior%2C%20photorealistic&image_size=landscape_16_9',
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=game%20testing%20workstation%20with%20multiple%20monitors%20showing%20game%20scenes%20and%20bug%20tracking%20dashboard%2C%20dark%20professional%20room%2C%20photorealistic&image_size=landscape_16_9',
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=abstract%20dark%20texture%20with%20subtle%20grid%20lines%2C%20minimal%20placeholder%20visual%2C%20elegant%20monochrome&image_size=landscape_16_9',
+  'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=abstract%20dark%20texture%20with%20subtle%20grid%20lines%2C%20minimal%20placeholder%20visual%2C%20elegant%20monochrome&image_size=landscape_16_9',
+];
+
+/* Cartesius ViMow 俯视动画场景（与 sigma.html 相同） */
+function mowScene(){
+  return `<svg class="mow" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-label="ViMow 俯视割草动画">
+  <defs>
+    <linearGradient id="grassG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5aa64d"/><stop offset=".55" stop-color="#478e3c"/><stop offset="1" stop-color="#3a7a32"/>
+    </linearGradient>
+    <pattern id="grassT" width="52" height="52" patternUnits="userSpaceOnUse">
+      <path d="M8 44l4-14M20 40l3-12M34 46l4-13M45 38l3-10" stroke="#2c6527" stroke-width="1.6" opacity=".4" fill="none"/>
+      <path d="M14 12l3-9M40 18l3-8" stroke="#79c465" stroke-width="1.4" opacity=".35" fill="none"/>
+    </pattern>
+    <pattern id="mowP" width="80" height="30" patternUnits="userSpaceOnUse">
+      <rect width="80" height="30" fill="#83bd60"/>
+      <rect y="27" width="80" height="3" fill="#6da74e"/>
+      <rect y="13" width="80" height="1.6" fill="#8fc76c" opacity=".7"/>
+    </pattern>
+    <filter id="soft3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="soft8" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="soft36" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="36"/></filter>
+  </defs>
+  <rect width="1600" height="900" fill="url(#grassG)"/>
+  <rect width="1600" height="900" fill="url(#grassT)"/>
+  <ellipse cx="380" cy="190" rx="330" ry="150" fill="#7ec46a" opacity=".16" filter="url(#soft36)"/>
+  <ellipse cx="1180" cy="680" rx="380" ry="180" fill="#8fd07a" opacity=".12" filter="url(#soft36)"/>
+  <ellipse cx="920" cy="120" rx="260" ry="120" fill="#a4d98e" opacity=".1" filter="url(#soft36)"/>
+  <rect class="mow-trail an" x="565" y="248" width="1035" height="404" fill="url(#mowP)" filter="url(#soft3)"/>
+  <g class="mow-robot an">
+    <g class="mow-shake an">
+      <ellipse cx="10" cy="148" rx="225" ry="40" fill="#10240d" opacity=".22" filter="url(#soft8)"/>
+      <image href="cartesius/assets/mower_cut.png" x="-262" y="-146" width="524" height="304" transform="scale(-1,1) translate(0,-2)"/>
+      <circle class="mow-chip an" cx="236" cy="-46" r="4" fill="#9ccc70" style="animation-delay:0s"/>
+      <circle class="mow-chip an" cx="248" cy="8" r="3" fill="#8abf60" style="animation-delay:.35s"/>
+      <circle class="mow-chip an" cx="238" cy="50" r="3.4" fill="#a5d47c" style="animation-delay:.7s"/>
+    </g>
+  </g>
+</svg>`;
+}
+
+/* Hamuna 牛脸识别动画（与 sigma.html 相同） */
+function cowScene(){
+  return `<svg class="mow" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-label="Hamuna.AI 牛脸识别动画">
+  <defs>
+    <linearGradient id="cBarnG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#86ab63"/><stop offset="1" stop-color="#587c42"/>
+    </linearGradient>
+    <linearGradient id="cScanG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2ee6a8" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#2ee6a8"/>
+      <stop offset=".5" stop-color="#eafff6"/>
+      <stop offset=".82" stop-color="#2ee6a8"/>
+      <stop offset="1" stop-color="#2ee6a8" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="cVig" cx=".5" cy=".46" r=".78">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#04120b" stop-opacity=".44"/>
+    </radialGradient>
+    <filter id="cb2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="cb8" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <g class="cam-bg an">
+    <rect width="1600" height="900" fill="#6f8f55"/>
+    <image href="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=Photorealistic%20full%20body%20side%20view%20of%20a%20black%20and%20white%20Holstein%20dairy%20cow%20standing%20and%20facing%20left%2C%20head%20in%20upper%20left%20area%2C%20four%20legs%20visible%2C%20clean%20modern%20dairy%20barn%20with%20wooden%20fence%2C%20soft%20natural%20daylight%2C%20shallow%20depth%20of%20field%20blurred%20background%2C%20professional%20photography%2C%20ultra%20detailed%20fur&image_size=landscape_16_9" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
+  </g>
+  <rect width="1600" height="900" fill="url(#cVig)"/>
+  <rect x="0" y="0" width="1600" height="96" fill="#08120c" opacity=".4"/>
+  <text x="44" y="62" font-family="JetBrains Mono,Noto Sans SC,monospace" font-size="30" fill="#eaf6ee" letter-spacing="2">Hamuna.AI · 牛脸识别</text>
+  <circle class="cam-rec an" cx="1478" cy="52" r="9" fill="#ff5f52"/>
+  <text x="1496" y="63" font-family="JetBrains Mono,monospace" font-size="26" fill="#eaf6ee">REC</text>
+  <path class="cam-corners an" d="M150 252 L150 210 L192 210 M418 210 L460 210 L460 252 M150 468 L150 510 L192 510 M418 510 L460 510 L460 468" fill="none" stroke="#2ee6a8" stroke-width="11" stroke-linecap="round"/>
+  <rect class="cam-scan an" x="164" y="224" width="282" height="8" rx="4" fill="url(#cScanG)" filter="url(#cb2)"/>
+  <text class="cam-hint an" x="305" y="566" text-anchor="middle" font-family="JetBrains Mono,Noto Sans SC,monospace" font-size="30" fill="#f2f7f0" letter-spacing="3">对准牛脸 · 自动识别</text>
+  <g class="cam-badge an">
+    <circle cx="460" cy="210" r="44" fill="#2ee6a8"/>
+    <path d="M439 210 l15 16 l28 -32" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g class="cam-card an">
+    <rect x="428" y="530" width="760" height="318" rx="18" fill="#0c1410" opacity=".25" filter="url(#cb8)"/>
+    <rect x="420" y="520" width="760" height="318" rx="18" fill="#ffffff" opacity=".95"/>
+    <circle cx="472" cy="576" r="9" fill="#2ee6a8"/>
+    <text x="494" y="587" font-family="JetBrains Mono,Noto Sans SC,monospace" font-size="31" font-weight="700" fill="#1d221e">识别成功 · 个体档案</text>
+    <rect x="460" y="612" width="680" height="2" fill="#e4e2da"/>
+    <text class="cam-row an" x="470" y="668" font-size="27" font-family="JetBrains Mono,Noto Sans SC,monospace"><tspan fill="#8a8a82">编号</tspan><tspan dx="20" fill="#22261f" font-weight="700">HB-042</tspan><tspan x="850" fill="#8a8a82">耳标</tspan><tspan dx="20" fill="#22261f" font-weight="700">6402</tspan></text>
+    <text class="cam-row an" x="470" y="722" font-size="27" font-family="JetBrains Mono,Noto Sans SC,monospace" style="animation-delay:.18s"><tspan fill="#8a8a82">品种</tspan><tspan dx="20" fill="#22261f" font-weight="700">荷斯坦</tspan><tspan x="850" fill="#8a8a82">月龄</tspan><tspan dx="20" fill="#22261f" font-weight="700">22 个月</tspan></text>
+    <text class="cam-row an" x="470" y="776" font-size="27" font-family="JetBrains Mono,Noto Sans SC,monospace" style="animation-delay:.36s"><tspan fill="#8a8a82">体重</tspan><tspan dx="20" fill="#22261f" font-weight="700">612 kg</tspan><tspan x="850" fill="#8a8a82">状态</tspan><tspan dx="14" fill="#1fae78" font-weight="700">● 健康</tspan></text>
+    <text class="cam-row an" x="470" y="820" font-size="22" font-family="JetBrains Mono,Noto Sans SC,monospace" style="animation-delay:.54s"><tspan fill="#9a988e">最近采食 14.2 kg · 反刍 512 min · 定位 北栏 A-03</tspan></text>
+  </g>
+</svg>`;
+}
+
+/* ===== 幕数据：8 个项目 + 关于 + 合作 ===== */
+const ACTS = [
+  ...PROJECTS.map(p=>({kind:'proj', ...p})),
+  {kind:'about', idx:'09', en:'About Sigma', name:'关于 SIGMA 计划'},
+  {kind:'contact', idx:'10', en:'Contact', name:'项目合作与交流'},
+];
+const N = ACTS.length;
+/* hash 深链表：#p1~#p8 / #about / #contact */
+const HASH = ['p1','p2','p3','p4','p5','p6','p7','p8','about','contact'];
+
+/* ===== 构建幕层 DOM ===== */
+const actsHost = document.getElementById('actsHost');
+actsHost.style.cssText = 'position:absolute;inset:0';
+actsHost.innerHTML = ACTS.map((a,i)=>{
+  if(a.kind === 'proj'){
+    const media = a.anim === 'mow' ? mowScene() : a.anim === 'cow' ? cowScene()
+      : `<img data-src="${MEDIA[i]}" alt="项目 ${a.idx} 高清展示">`;
+    return `<article class="act" data-i="${i}">
+      <div class="act__media" data-num="${a.idx}">
+        ${media}
+        <span class="act__idx">No.${a.idx}</span>
+        <span class="act__status">资料整理中</span>
+        ${a.loc ? `<span class="act__loc">◎ ${a.loc}</span>` : ''}
+      </div>
+      <div class="act__body">
+        <span class="act__tag">${a.tag}</span>
+        <h2 class="act__name">${a.en}<em>${a.name}</em></h2>
+        <p class="act__desc">${a.desc}</p>
+        ${a.tools ? `<div class="act__tools">${a.tools.map(t=>`<a class="tool-btn" href="${t.href}">${t.label}<i>→</i></a>`).join('')}</div>` : ''}
+      </div>
+    </article>`;
+  }
+  if(a.kind === 'about'){
+    return `<article class="act act--text" data-i="${i}">
+      <div class="block">
+        <h3>关于 <em>SIGMA 计划</em></h3>
+        <p>把企业项目变成可展示的资产：将参与或主导的企业项目按统一规格归档——项目背景、我的角色、技术方案、关键难点与交付成果。</p>
+        <p>区别于个人作品，这些项目更强调工程化、协作与真实业务约束。目前资料仍在整理与脱敏处理中，将按批次逐步公开。</p>
+      </div>
+    </article>`;
+  }
+  return `<article class="act act--text" data-i="${i}">
+    <div class="block">
+      <h3>项目合作与<em>交流</em></h3>
+      <p>如需了解某个项目的详细情况，欢迎通过主页联系方式与我沟通。</p>
+      <div class="block__row">
+        <a class="btn btn--dark" href="../../index.html#about">通过主页联系我</a>
+        <a class="btn btn--ghost" href="../orion/orion.html">工程项目 ORION</a>
+        <a class="btn btn--ghost" href="../atlas/atlas.html">旅行志 ATLAS</a>
+      </div>
+      <div class="fine">© 2026 GEORGE ZHANG · SIGMA SHOWCASE · <a href="sigma.html" style="color:inherit">经典滚动版</a></div>
+    </div>
+  </article>`;
+}).join('');
+
+/* ===== 构建页签与进度轨刻度 ===== */
+const toc = document.getElementById('toc');
+toc.innerHTML = ACTS.map((a,i)=>`<a href="#" data-i="${i}"><i>${a.idx}</i><em>${a.name}</em></a>`).join('');
+const railTrack = document.getElementById('railTrack');
+ACTS.forEach((a,i)=>{
+  const t = document.createElement('span');
+  t.className = 'rail__tick';
+  t.style.left = (i/(N-1)*100) + '%';
+  railTrack.appendChild(t);
+});
+
+/* ===== 虚拟滚动引擎：滚轮/触摸/键盘 → progress 0→1 ===== */
+const acts  = [...document.querySelectorAll('.act')];
+const tocLinks = [...toc.querySelectorAll('a')];
+const ticks = [...railTrack.querySelectorAll('.rail__tick')];
+const pctEl = document.getElementById('pct');
+const fill  = document.getElementById('railFill');
+const wmIn  = document.getElementById('wmIn');
+const railLabel = document.getElementById('railLabel');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let target = 0, p = 0, lastCur = -1, prevP = 0;
+let raw = 0;         /* 未钳制目标：允许轻微越界以产生回弹 */
+let lastInput = 0;   /* 最近一次输入时刻：停手 160ms 后启动磁吸 */
+
+function setTarget(v){
+  raw = Math.max(-0.055, Math.min(1.055, v));
+  target = Math.max(0, Math.min(1, raw));
+  lastInput = performance.now();
+}
+
+/* 幕切换：水印翻转 / 页签高亮 / 刻度高亮 / 媒体激活 */
+function setAct(cur){
+  const a = ACTS[cur];
+  wmIn.textContent = a.idx;
+  wmIn.classList.remove('flip'); void wmIn.offsetWidth; wmIn.classList.add('flip');
+  tocLinks.forEach(l=>l.classList.toggle('on', +l.dataset.i === cur));
+  ticks.forEach(t=>t.classList.remove('on'));
+  if(ticks[cur]) ticks[cur].classList.add('on');
+  railLabel.innerHTML = `<b>ACT ${String(cur+1).padStart(2,'0')}</b> / ${String(N).padStart(2,'0')} · ${String(a.en).toUpperCase()}`;
+  acts.forEach((el,i)=>{
+    if(i === cur){
+      el.classList.add('on');
+      const img = el.querySelector('img[data-src]');
+      if(img) loadMedia(img);
+    }else{
+      el.classList.remove('on');
+    }
+  });
+  /* 深链与标题同步（file:// 下 replaceState 可能被拒绝） */
+  try{ history.replaceState(null, '', '#' + HASH[cur]); }catch(_){}
+  document.title = 'SIGMA · ' + ACTS[cur].en;
+}
+
+/* 高清媒体加载：首请求走稳定 URL（命中缓存秒开），仅占位图/失败时才带时间戳重试 */
+function loadMedia(img){
+  const base = img.dataset.src;
+  let tries = 0;
+  const load = bust =>{
+    img.onload = ()=>{
+      /* 1832×1832 是"生成中"默认占位图，轮询等真实图就绪 */
+      if(img.naturalWidth === 1832 && tries < 6){ tries++; setTimeout(()=>load(true), 3500); }
+    };
+    img.onerror = ()=>{ if(tries < 6){ tries++; setTimeout(()=>load(true), 2500); } };
+    img.src = bust ? base + (base.includes('?') ? '&' : '?') + 'r=' + Date.now() : base;
+  };
+  load(false);
+  img.removeAttribute('data-src');
+}
+
+/* 全量预热：单舞台撑得起提前加载，避免首次切到某幕时空白等待生成 */
+function preloadAll(){
+  let n = 0;
+  acts.forEach(el=>{
+    const img = el.querySelector('img[data-src]');
+    if(!img) return;
+    setTimeout(()=>{ if(img.hasAttribute('data-src')) loadMedia(img); }, 400 + (n++) * 500);
+  });
+}
+addEventListener('load', ()=>setTimeout(preloadAll, 800));
+
+/* 每帧渲染：进度 → 百分比 / 进度轨 / 幕层透明度与位移 / 水印视差 */
+function render(){
+  pctEl.textContent = Math.round(p * 100);
+  fill.style.width = (p * 100) + '%';
+  /* 速度感：滚动越快幕层越倾斜；越界时整层回弹位移 */
+  const v = p - prevP; prevP = p;
+  const skew = reduce ? 0 : Math.max(-2.2, Math.min(2.2, -v * 600));
+  actsHost.style.transform = `translate3d(0,${((raw - target) * -520).toFixed(2)}px,0) skewY(${skew.toFixed(3)}deg)`;
+  const pos = p * (N - 1);
+  acts.forEach((el,i)=>{
+    const d = Math.abs(pos - i);
+    if(d > 1.05){
+      if(el.style.visibility !== 'hidden'){ el.style.visibility = 'hidden'; el.setAttribute('aria-hidden','true'); }
+      return;
+    }
+    if(el.style.visibility === 'hidden'){ el.style.visibility = ''; el.setAttribute('aria-hidden','false'); }
+    const op = Math.max(0, Math.min(1, (0.75 - d) / 0.6));
+    el.style.opacity = op;
+    el.style.transform = `translateY(${(i - pos) * 34}px) scale(${1 - Math.min(d, 1) * 0.035})`;
+    /* 幕内双层视差：媒体与文字反向错位，产生纵深 */
+    el.style.setProperty('--par', ((pos - i) * -22).toFixed(1) + 'px');
+    el.style.setProperty('--parB', ((pos - i) * 14).toFixed(1) + 'px');
+  });
+  const cur = Math.max(0, Math.min(N - 1, Math.round(pos)));
+  wmIn.style.transform = `translateY(${(pos - cur) * -26}px)`;
+  if(cur !== lastCur){ setAct(cur); lastCur = cur; }
+}
+
+let lastTick = 0;
+function tick(){
+  lastTick = performance.now();
+  /* 自适应缓动：远距快追、近距缓收 */
+  const gap = Math.abs(target - p);
+  const k = reduce ? 1 : Math.min(0.05 + gap * 0.9, 0.18);
+  p += (target - p) * k;
+  if(Math.abs(target - p) < 0.0004) p = target;
+  /* 磁吸：停手后 target 吸附到「目标值」最近的幕（不逆转用户的滚动意图） */
+  if(!reduce && performance.now() - lastInput > 160){
+    const nearest = Math.round(target * (N - 1)) / (N - 1);
+    target += (nearest - target) * 0.075;
+    if(Math.abs(nearest - target) < 0.0004) target = nearest;
+  }
+  /* 越界回弹 */
+  raw += (target - raw) * 0.12;
+  render();
+}
+(function raf(){
+  tick();
+  requestAnimationFrame(raf);
+})();
+/* 兜底时钟：后台标签 / 省电模式下 rAF 可能被冻结 */
+setInterval(()=>{ if(performance.now() - lastTick > 200) tick(); }, 100);
+
+/* 滚轮：劫持并累积到 raw（Firefox 行滚动按 33px/行换算） */
+addEventListener('wheel', e=>{
+  e.preventDefault();
+  const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+  setTarget(raw + d * 0.00115);
+}, {passive:false});
+
+/* 触摸拖动 + 甩动惯性 */
+let ty = null, lastDelta = 0;
+addEventListener('touchstart', e=>{ ty = e.touches[0].clientY; lastDelta = 0; }, {passive:true});
+addEventListener('touchmove', e=>{
+  if(ty == null) return;
+  const y = e.touches[0].clientY;
+  lastDelta = ty - y;
+  setTarget(raw + lastDelta * 0.0021);
+  ty = y;
+  e.preventDefault();
+}, {passive:false});
+addEventListener('touchend', ()=>{
+  if(lastDelta) setTarget(raw + lastDelta * 0.0048);
+  lastInput = performance.now() + 380;  /* 延迟磁吸，让惯性先走完 */
+  ty = null;
+});
+
+/* 键盘：按幕步进（方向键 / 翻页键 / 空格） */
+addEventListener('keydown', e=>{
+  const step = 1 / (N - 1);
+  const cur = Math.round(target * (N - 1));
+  if(e.key === 'ArrowDown' || e.key === 'PageDown') setTarget((cur + 1) * step);
+  else if(e.key === 'ArrowUp' || e.key === 'PageUp') setTarget((cur - 1) * step);
+  else if(e.key === 'Home') setTarget(0);
+  else if(e.key === 'End') setTarget(1);
+  else if(e.key === ' '){ setTarget((cur + (e.shiftKey ? -1 : 1)) * step); }
+  else return;
+  e.preventDefault();
+});
+
+/* 页签点击：跳到对应幕 */
+toc.addEventListener('click', e=>{
+  const a = e.target.closest('a');
+  if(!a) return;
+  e.preventDefault();
+  setTarget(+a.dataset.i / (N - 1));
+});
+
+/* 初始：支持 #p1~#p8 / #about / #contact 深链定位 */
+(function init(){
+  const hi = HASH.indexOf(location.hash.slice(1));
+  const i0 = hi > 0 ? hi : 0;
+  target = raw = p = i0 / (N - 1);
+  setAct(i0); lastCur = i0;
+  lastInput = performance.now();
+  render();
+})();
+</script>
+</body>
+</html>
